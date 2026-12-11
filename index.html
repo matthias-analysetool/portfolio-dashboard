@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio Snapshots</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #162033;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --accent-text: #082f49;
+      --pos: #22c55e;
+      --neg: #ef4444;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 600;
+    }
+
+    .status-line {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .symbol-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    button, select {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    button:hover, select:hover {
+      border-color: var(--accent);
+    }
+
+    button.active {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (min-width: 768px) {
+      .kpi-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      body {
+        padding: 24px;
+      }
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .kpi-value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pos { color: var(--pos); }
+    .neg { color: var(--neg); }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 300px;
+      width: 100%;
+    }
+
+    @media (min-width: 768px) {
+      .chart-box {
+        height: 360px;
+      }
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.8rem;
+    }
+
+    .error-banner {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      font-size: 0.9rem;
+      display: none;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <h1>Portfolio Kurs-Snapshots</h1>
+        <div id="statusLine" class="status-line">Lade Daten …</div>
+      </div>
+
+      <div class="controls">
+        <div id="symbolButtons" class="symbol-group"></div>
+        <select id="limitSelect" aria-label="Anzahl Snapshots">
+          <option value="30">Letzte 30</option>
+          <option value="50" selected>Letzte 50</option>
+          <option value="100">Letzte 100</option>
+          <option value="200">Letzte 200</option>
+        </select>
+        <button id="refreshBtn" type="button">Neu laden</button>
+        <button id="fetchNowBtn" class="primary" type="button">Live abrufen</button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert"></div>
+
+    <section class="kpi-grid" aria-label="Kennzahlen">
+      <div class="kpi-card">
+        <div class="kpi-label">Aktueller Kurs</div>
+        <div id="kpiPrice" class="kpi-value">–</div>
+        <div id="kpiSymbolMeta" class="kpi-sub">–</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Veränderung (Zeitraum)</div>
+        <div id="kpiChange" class="kpi-value">–</div>
+        <div id="kpiChangeAbs" class="kpi-sub">–</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Spanne (Tief / Hoch)</div>
+        <div id="kpiRange" class="kpi-value">–</div>
+        <div id="kpiCount" class="kpi-sub">–</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Letztes Update</div>
+        <div id="kpiUpdated" class="kpi-value">–</div>
+        <div id="kpiSource" class="kpi-sub">–</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2 id="chartTitle" class="panel-title">Kursverlauf</h2>
+        <span id="chartHint" class="status-line"></span>
+      </div>
+      <div class="chart-box">
+        <canvas id="priceChart"></canvas>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2 class="panel-title">Gespeicherte Snapshots</h2>
+        <button id="toggleTableBtn" type="button">Tabelle ausblenden</button>
+      </div>
+      <div id="tableContainer" class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Zeit (lokal)</th>
+              <th>Symbol</th>
+              <th>Kurs</th>
+              <th>Währung</th>
+              <th>Quelle</th>
+            </tr>
+          </thead>
+          <tbody id="snapshotsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const CONFIG = {
+      workerBase: "https://portfolio-api-proxy.infomail-matthias.workers.dev",
+      symbols: ["AAPL", "MSFT", "VOO"],
+      palette: ["#38bdf8", "#22c55e", "#f59e0b", "#a78bfa", "#f472b6"]
+    };
+
+    const state = {
+      selected: CONFIG.symbols[0], // "ALL" für Vergleichsansicht
+      limit: 50,
+      rows: [],
+      tableVisible: true,
+      chart: null
+    };
+
+    const els = {
+      statusLine: document.getElementById("statusLine"),
+      symbolButtons: document.getElementById("symbolButtons"),
+      limitSelect: document.getElementById("limitSelect"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      fetchNowBtn: document.getElementById("fetchNowBtn"),
+      errorBanner: document.getElementById("errorBanner"),
+      kpiPrice: document.getElementById("kpiPrice"),
+      kpiSymbolMeta: document.getElementById("kpiSymbolMeta"),
+      kpiChange: document.getElementById("kpiChange"),
+      kpiChangeAbs: document.getElementById("kpiChangeAbs"),
+      kpiRange: document.getElementById("kpiRange"),
+      kpiCount: document.getElementById("kpiCount"),
+      kpiUpdated: document.getElementById("kpiUpdated"),
+      kpiSource: document.getElementById("kpiSource"),
+      chartTitle: document.getElementById("chartTitle"),
+      chartHint: document.getElementById("chartHint"),
+      toggleTableBtn: document.getElementById("toggleTableBtn"),
+      tableContainer: document.getElementById("tableContainer"),
+      snapshotsBody: document.getElementById("snapshotsBody"),
+      chartCanvas: document.getElementById("priceChart")
+    };
+
+    function showError(msg) {
+      if (!msg) {
+        els.errorBanner.textContent = "";
+        els.errorBanner.classList.remove("visible");
+        return;
+      }
+      els.errorBanner.textContent = msg;
+      els.errorBanner.classList.add("visible");
+    }
+
+    function formatDate(iso) {
+      if (!iso) return "–";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toLocaleString("de-DE", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    function formatNum(val, digits = 2) {
+      return Number(val).toLocaleString("de-DE", {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      });
+    }
+
+    function buildSymbolButtons() {
+      const options = [...CONFIG.symbols, { id: "ALL", label: "Alle (%)" }];
+      els.symbolButtons.innerHTML = "";
+
+      for (const item of options) {
+        const id = typeof item === "string" ? item : item.id;
+        const label = typeof item === "string" ? item : item.label;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = label;
+        btn.dataset.symbol = id;
+        btn.classList.toggle("active", state.selected === id);
+        btn.addEventListener("click", () => {
+          state.selected = id;
+          updateButtonActiveStates();
+          renderAll();
+        });
+        els.symbolButtons.appendChild(btn);
+      }
+
+      updateFetchButtonLabel();
+    }
+
+    function updateButtonActiveStates() {
+      for (const btn of els.symbolButtons.querySelectorAll("button")) {
+        btn.classList.toggle("active", btn.dataset.symbol === state.selected);
+      }
+      updateFetchButtonLabel();
+    }
+
+    function updateFetchButtonLabel() {
+      const targetSymbol = state.selected === "ALL" ? CONFIG.symbols[0] : state.selected;
+      els.fetchNowBtn.textContent = `Live: ${targetSymbol}`;
+    }
+
+    async function loadSnapshots() {
+      showError("");
+      els.refreshBtn.disabled = true;
+      els.statusLine.textContent = "Lade Snapshots vom Worker …";
+
+      try {
+        const url = `${CONFIG.workerBase}/snapshots?limit=${encodeURIComponent(state.limit)}`;
+        const res = await fetch(url);
+        const payload = await res.json();
+
+        if (!res.ok || !payload.ok) {
+          throw new Error(payload.error || `HTTP ${res.status}`);
+        }
+
+        state.rows = Array.isArray(payload.data)
+          ? payload.data
+              .map((r) => ({
+                ...r,
+                symbol: String(r.symbol || "").toUpperCase(),
+                price: Number(r.price),
+                currency: r.currency || "USD",
+                source: r.source || "–"
+              }))
+              .filter((r) => r.symbol && Number.isFinite(r.price))
+          : [];
+
+        els.statusLine.textContent = `${state.rows.length} Snapshots geladen · Stand: ${formatDate(new Date().toISOString())}`;
+        renderAll();
+      } catch (err) {
+        showError(`Fehler beim Laden der Snapshots: ${err.message}`);
+        els.statusLine.textContent = "Fehler beim Laden";
+      } finally {
+        els.refreshBtn.disabled = false;
+      }
+    }
+
+    async function fetchLiveQuote() {
+      const targetSymbol = state.selected === "ALL" ? CONFIG.symbols[0] : state.selected;
+      showError("");
+      els.fetchNowBtn.disabled = true;
+      els.statusLine.textContent = `Hole Live-Kurs für ${targetSymbol} …`;
+
+      try {
+        const res = await fetch(
+          `${CONFIG.workerBase}/fetch-quote?symbol=${encodeURIComponent(targetSymbol)}`
+        );
+        const payload = await res.json();
+        if (!res.ok || !payload.ok) {
+          throw new Error(payload.error || `HTTP ${res.status}`);
+        }
+        await loadSnapshots();
+      } catch (err) {
+        showError(`Live-Abruf für ${targetSymbol} fehlgeschlagen: ${err.message}`);
+        els.statusLine.textContent = "Live-Abruf fehlgeschlagen";
+      } finally {
+        els.fetchNowBtn.disabled = false;
+      }
+    }
+
+    function getFilteredRows() {
+      if (state.selected === "ALL") return state.rows;
+      return state.rows.filter((r) => r.symbol === state.selected);
+    }
+
+    function renderKpis() {
+      const rows = getFilteredRows();
+      if (!rows.length) {
+        els.kpiPrice.textContent = "–";
+        els.kpiSymbolMeta.textContent = "Keine Daten für Auswahl";
+        els.kpiChange.textContent = "–";
+        els.kpiChangeAbs.textContent = "–";
+        els.kpiRange.textContent = "–";
+        els.kpiCount.textContent = "0 Snapshots";
+        els.kpiUpdated.textContent = "–";
+        els.kpiSource.textContent = "–";
+        return;
+      }
+
+      // rows kommen typischerweise fetched_at.desc vom Worker
+      const latest = rows[0];
+      const oldest = rows[rows.length - 1];
+
+      if (state.selected === "ALL") {
+        els.kpiPrice.textContent = `${CONFIG.symbols.length} Symbole`;
+        els.kpiSymbolMeta.textContent = `Letzter Wert: ${latest.symbol} (${formatNum(latest.price)} ${latest.currency})`;
+      } else {
+        els.kpiPrice.textContent = `${formatNum(latest.price)} ${latest.currency}`;
+        els.kpiSymbolMeta.textContent = `Symbol: ${latest.symbol}`;
+      }
+
+      const diff = latest.price - oldest.price;
+      const pct = oldest.price !== 0 ? (diff / oldest.price) * 100 : 0;
+      const sign = pct > 0 ? "+" : "";
+      els.kpiChange.textContent = state.selected === "ALL" ? "Siehe Chart (%)" : `${sign}${formatNum(pct)}%`;
+      els.kpiChange.className = "kpi-value " + (state.selected === "ALL" ? "" : diff >= 0 ? "pos" : "neg");
+      els.kpiChangeAbs.textContent =
+        state.selected === "ALL"
+          ? "Normiert ab erstem Punkt"
+          : `${diff >= 0 ? "+" : ""}${formatNum(diff)} ${latest.currency} vs. Start`;
+
+      const prices = rows.map((r) => r.price);
+      const minP = Math.min(...prices);
+      const maxP = Math.max(...prices);
+      els.kpiRange.textContent = `${formatNum(minP)} / ${formatNum(maxP)}`;
+      els.kpiCount.textContent = `${rows.length} Datenpunkte`;
+
+      els.kpiUpdated.textContent = formatDate(latest.fetched_at).split(", ")[1] || formatDate(latest.fetched_at);
+      els.kpiSource.textContent = `Quelle: ${latest.source}`;
+    }
+
+    function renderChart() {
+      const rows = getFilteredRows();
+      if (state.chart) {
+        state.chart.destroy();
+        state.chart = null;
+      }
+
+      if (!rows.length) {
+        els.chartTitle.textContent = "Kursverlauf";
+        els.chartHint.textContent = "Keine Daten vorhanden";
+        return;
+      }
+
+      if (state.selected !== "ALL") {
+        const asc = [...rows].reverse();
+        const labels = asc.map((r) => formatDate(r.fetched_at));
+        const values = asc.map((r) => r.price);
+        const currency = asc[0].currency || "USD";
+
+        els.chartTitle.textContent = `${state.selected} – Kursverlauf (${currency})`;
+        els.chartHint.textContent = `${asc.length} Snapshots`;
+
+        state.chart = new Chart(els.chartCanvas, {
+          type: "line",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: `${state.selected} (${currency})`,
+                data: values,
+                borderColor: CONFIG.palette[0],
+                backgroundColor: "rgba(56, 189, 248, 0.14)",
+                borderWidth: 2,
+                pointRadius: 3,
+                fill: true,
+                tension: 0.2
+              }
+            ]
+          },
+          options: chartOptions(`${currency}`)
+        });
+        return;
+      }
+
+      // Vergleichsansicht: % Veränderung relativ zum ersten Snapshot des jeweiligen Symbols
+      els.chartTitle.textContent = "Alle Symbole – Relative Entwicklung (%)";
+      els.chartHint.textContent = "0 % = erster Snapshot im Zeitraum";
+
+      const allTimestamps = [...new Set(rows.map((r) => r.fetched_at))].sort();
+      const labels = allTimestamps.map((t) => formatDate(t));
+
+      const datasets = CONFIG.symbols.map((sym, idx) => {
+        const symRows = rows
+          .filter((r) => r.symbol === sym)
+          .sort((a, b) => new Date(a.fetched_at) - new Date(b.fetched_at));
+        const basePrice = symRows.length ? symRows[0].price : null;
+        const mapByTime = new Map(symRows.map((r) => [r.fetched_at, r.price]));
+
+        const data = allTimestamps.map((t) => {
+          const p = mapByTime.get(t);
+          if (p === undefined || !basePrice) return null;
+          return Number((((p - basePrice) / basePrice) * 100).toFixed(2));
+        });
+
+        const color = CONFIG.palette[idx % CONFIG.palette.length];
+        return {
+          label: sym,
+          data,
+          borderColor: color,
+          backgroundColor: color,
+          borderWidth: 2,
+          pointRadius: 2.5,
+          spanGaps: true,
+          tension: 0.2
+        };
+      });
+
+      state.chart = new Chart(els.chartCanvas, {
+        type: "line",
+        data: { labels, datasets },
+        options: chartOptions("%")
+      });
+    }
+
+    function chartOptions(unitLabel) {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: {
+            labels: { color: "#e2e8f0" }
+          }
+        },
+        scales: {
+          x: {
+            ticks: { color: "#94a3b8", maxTicksLimit: 8 },
+            grid: { color: "rgba(148, 163, 184, 0.12)" }
+          },
+          y: {
+            ticks: {
+              color: "#94a3b8",
+              callback: (v) => `${v} ${unitLabel}`
+            },
+            grid: { color: "rgba(148, 163, 184, 0.12)" }
+          }
+        }
+      };
+    }
+
+    function renderTable() {
+      const rows = getFilteredRows().slice(0, 40);
+      if (!rows.length) {
+        els.snapshotsBody.innerHTML = `<tr><td colspan="5">Keine Einträge vorhanden.</td></tr>`;
+        return;
+      }
+
+      els.snapshotsBody.innerHTML = rows
+        .map(
+          (r) => `
+          <tr>
+            <td>${formatDate(r.fetched_at)}</td>
+            <td><strong>${r.symbol}</strong></td>
+            <td>${formatNum(r.price)}</td>
+            <td>${r.currency}</td>
+            <td>${r.source}</td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    function renderAll() {
+      renderKpis();
+      renderChart();
+      renderTable();
+    }
+
+    els.limitSelect.addEventListener("change", (e) => {
+      state.limit = Number(e.target.value) || 50;
+      loadSnapshots();
+    });
+
+    els.refreshBtn.addEventListener("click", loadSnapshots);
+    els.fetchNowBtn.addEventListener("click", fetchLiveQuote);
+
+    els.toggleTableBtn.addEventListener("click", () => {
+      state.tableVisible = !state.tableVisible;
+      els.tableContainer.style.display = state.tableVisible ? "block" : "none";
+      els.toggleTableBtn.textContent = state.tableVisible ? "Tabelle ausblenden" : "Tabelle einblenden";
+    });
+
+    buildSymbolButtons();
+    loadSnapshots();
+  </script>
+</body>
+</html>
