@@ -190,4 +190,573 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
-      margin
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .target-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.76rem; color: var(--muted); }
+    .target-form .full { grid-column: 1 / -1; }
+
+    .news-list { display: grid; gap: 8px; margin-top: 10px; }
+    .news-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .news-item a { color: var(--text); text-decoration: none; font-weight: 500; font-size: 0.88rem; }
+    .news-item a:hover { color: var(--accent); text-decoration: underline; }
+    .news-meta { font-size: 0.75rem; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .alert-banner {
+      background: var(--red-bg);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      display: none;
+      font-size: 0.86rem;
+    }
+    .alert-banner.visible { display: block; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <h1>Portfolio Analyse-Dashboard</h1>
+        <div id="statusLine" class="subline">Verbinde mit Worker …</div>
+      </div>
+      <div class="btn-row">
+        <button id="reloadBtn" type="button">Neu laden</button>
+        <button id="syncQuotesBtn" class="primary" type="button">Kurse aktualisieren</button>
+        <button id="syncNewsBtn" type="button">Nachrichten laden</button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="alert-banner" role="alert"></div>
+
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Mein KI-ETF (A2N6LC)</div>
+        <div id="kpiA2Price" class="kpi-value">–</div>
+        <div id="kpiA2Meta" class="kpi-sub">Soll-Kauf 175 € / Verkauf 235 €</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Ampel Grün (Kaufen)</div>
+        <div id="kpiGreen" class="kpi-value" style="color: var(--green);">–</div>
+        <div class="kpi-sub">Zielkaufkurs erreicht</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Ampel Gelb (Beobachten)</div>
+        <div id="kpiYellow" class="kpi-value" style="color: var(--yellow);">–</div>
+        <div class="kpi-sub">Halten / auf Rücksetzer warten</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Ampel Rot (Verkaufen / Meiden)</div>
+        <div id="kpiRed" class="kpi-value" style="color: var(--red);">–</div>
+        <div class="kpi-sub">Risikowert oder Verkaufsziel</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="filters">
+        <div class="pill-group" id="catFilters">
+          <button type="button" class="active" data-cat="ALL">Alle (23)</button>
+          <button type="button" data-cat="EIGENES_DEPOT">Mein ETF</button>
+          <button type="button" data-cat="SPARPLAN">Sparpläne</button>
+          <button type="button" data-cat="EINZELAKTIE">Einzelaktien</button>
+          <button type="button" data-cat="THEMEN_ETF">Themen-ETF</button>
+          <button type="button" data-cat="KRYPTO">Krypto</button>
+        </div>
+        <div class="btn-row">
+          <select id="lightFilter" aria-label="Ampelfilter">
+            <option value="ALL">Alle Ampeln</option>
+            <option value="GRUEN">Nur Grün (Kaufen)</option>
+            <option value="GELB">Nur Gelb (Beobachten)</option>
+            <option value="ROT">Nur Rot (Verkaufen/Meiden)</option>
+          </select>
+          <input id="searchInput" type="search" placeholder="Suche (Name, WKN, Kürzel)…" />
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-top: 10px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Ampel</th>
+              <th>Titel</th>
+              <th>Kurs (EUR)</th>
+              <th>Soll-Kauf</th>
+              <th>Soll-Verkauf</th>
+              <th>Abst. Kauf</th>
+              <th>Langfrist / Stab.</th>
+              <th>Empfehlung</th>
+            </tr>
+          </thead>
+          <tbody id="assetTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="detail-grid" id="detailSection">
+      <div class="panel">
+        <div class="filters" style="margin-bottom: 8px;">
+          <div>
+            <h2 id="detailTitle" style="margin: 0; font-size: 1.05rem;">Detailansicht</h2>
+            <div id="detailSubtitle" class="subline">Titel oben anklicken</div>
+          </div>
+          <button id="fetchSingleBtn" class="primary" type="button">Einzelkurs jetzt holen</button>
+        </div>
+        <div class="chart-box">
+          <canvas id="detailChart"></canvas>
+        </div>
+        <p id="detailThesis" style="font-size: 0.85rem; color: var(--muted); margin: 10px 0 0;"></p>
+
+        <form id="targetForm" class="target-form">
+          <label>
+            Soll-Kaufkurs (EUR)
+            <input id="inputBuy" type="number" step="0.01" />
+          </label>
+          <label>
+            Soll-Verkaufskurs (EUR)
+            <input id="inputSell" type="number" step="0.01" />
+          </label>
+          <label>
+            Empfehlung
+            <select id="inputRec">
+              <option value="KAUFEN">KAUFEN</option>
+              <option value="HALTEN">HALTEN</option>
+              <option value="MEIDEN">MEIDEN</option>
+            </select>
+          </label>
+          <label>
+            Admin-PIN (falls gesetzt)
+            <input id="inputPin" type="password" placeholder="Optional" />
+          </label>
+          <label class="full">
+            Notiz zur Strategie
+            <input id="inputNote" type="text" placeholder="Begründung / Einstiegsregel" />
+          </label>
+          <div class="full btn-row">
+            <button type="submit" class="primary">Zielwerte in Supabase speichern</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel">
+        <div class="filters">
+          <h2 style="margin: 0; font-size: 1.05rem;">Jahresbilanz & Quartalsbericht</h2>
+          <span id="balanceBadge" class="badge badge-GELB">–</span>
+        </div>
+        <div id="reportMetrics" class="metrics-grid"></div>
+        <p id="reportNotes" style="font-size: 0.83rem; color: var(--muted); margin: 10px 0 0;"></p>
+
+        <h3 style="margin: 16px 0 6px; font-size: 0.95rem;">Aktuelle Meldungen zum Titel</h3>
+        <div id="assetNewsList" class="news-list"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 style="margin: 0 0 6px; font-size: 1.02rem;">Gesamter Nachrichten-Feed der Beobachtungsliste</h2>
+      <div id="globalNewsList" class="news-list"></div>
+    </section>
+  </div>
+
+  <script>
+    const WORKER_BASE = "https://portfolio-api-proxy.infomail-matthias.workers.dev";
+
+    const state = {
+      items: [],
+      news: [],
+      fx: { usd_to_eur: 0.92 },
+      catFilter: "ALL",
+      lightFilter: "ALL",
+      search: "",
+      selectedSymbol: "XAIX.DE",
+      chart: null
+    };
+
+    const els = {
+      statusLine: document.getElementById("statusLine"),
+      errorBanner: document.getElementById("errorBanner"),
+      reloadBtn: document.getElementById("reloadBtn"),
+      syncQuotesBtn: document.getElementById("syncQuotesBtn"),
+      syncNewsBtn: document.getElementById("syncNewsBtn"),
+      kpiA2Price: document.getElementById("kpiA2Price"),
+      kpiA2Meta: document.getElementById("kpiA2Meta"),
+      kpiGreen: document.getElementById("kpiGreen"),
+      kpiYellow: document.getElementById("kpiYellow"),
+      kpiRed: document.getElementById("kpiRed"),
+      catFilters: document.getElementById("catFilters"),
+      lightFilter: document.getElementById("lightFilter"),
+      searchInput: document.getElementById("searchInput"),
+      assetTableBody: document.getElementById("assetTableBody"),
+      detailTitle: document.getElementById("detailTitle"),
+      detailSubtitle: document.getElementById("detailSubtitle"),
+      fetchSingleBtn: document.getElementById("fetchSingleBtn"),
+      detailChart: document.getElementById("detailChart"),
+      detailThesis: document.getElementById("detailThesis"),
+      targetForm: document.getElementById("targetForm"),
+      inputBuy: document.getElementById("inputBuy"),
+      inputSell: document.getElementById("inputSell"),
+      inputRec: document.getElementById("inputRec"),
+      inputPin: document.getElementById("inputPin"),
+      inputNote: document.getElementById("inputNote"),
+      balanceBadge: document.getElementById("balanceBadge"),
+      reportMetrics: document.getElementById("reportMetrics"),
+      reportNotes: document.getElementById("reportNotes"),
+      assetNewsList: document.getElementById("assetNewsList"),
+      globalNewsList: document.getElementById("globalNewsList")
+    };
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmtEur(v) {
+      if (v === null || v === undefined || !Number.isFinite(Number(v))) return "–";
+      return `${Number(v).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return "–";
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function showError(msg) {
+      if (!msg) {
+        els.errorBanner.textContent = "";
+        els.errorBanner.classList.remove("visible");
+        return;
+      }
+      els.errorBanner.textContent = msg;
+      els.errorBanner.classList.add("visible");
+    }
+
+    async function loadDashboard() {
+      showError("");
+      els.reloadBtn.disabled = true;
+      els.statusLine.textContent = "Lade Analyse-Daten aus Supabase …";
+      try {
+        const res = await fetch(`${WORKER_BASE}/dashboard`);
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        state.items = data.items || [];
+        state.news = data.news || [];
+        state.fx = data.fx || { usd_to_eur: 0.92 };
+
+        els.statusLine.textContent = `${state.items.length} Titel aktiv · 1 USD = ${state.fx.usd_to_eur.toFixed(4)} EUR · Stand: ${fmtDate(new Date().toISOString())}`;
+        renderKpis(data.counts || {});
+        renderTable();
+        await selectAsset(state.selectedSymbol);
+        renderGlobalNews();
+      } catch (err) {
+        showError(`Dashboard-Abruf fehlgeschlagen: ${err.message}`);
+        els.statusLine.textContent = "Fehler beim Laden";
+      } finally {
+        els.reloadBtn.disabled = false;
+      }
+    }
+
+    function renderKpis(counts) {
+      const a2 = state.items.find((i) => i.symbol === "XAIX.DE");
+      if (a2) {
+        els.kpiA2Price.textContent = fmtEur(a2.price_eur);
+        els.kpiA2Meta.textContent = `Ampel: ${a2.traffic_label} · Soll ${fmtEur(a2.buy_target_eur)} / ${fmtEur(a2.sell_target_eur)}`;
+      }
+      els.kpiGreen.textContent = counts.green ?? 0;
+      els.kpiYellow.textContent = counts.yellow ?? 0;
+      els.kpiRed.textContent = counts.red ?? 0;
+    }
+
+    function getFilteredItems() {
+      return state.items.filter((item) => {
+        if (state.catFilter !== "ALL" && item.category !== state.catFilter) return false;
+        if (state.lightFilter !== "ALL" && item.traffic_light !== state.lightFilter) return false;
+        if (state.search) {
+          const hay = `${item.name} ${item.symbol} ${item.wkn || ""} ${item.isin || ""}`.toLowerCase();
+          if (!hay.includes(state.search.toLowerCase())) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderTable() {
+      const rows = getFilteredItems();
+      if (!rows.length) {
+        els.assetTableBody.innerHTML = `<tr><td colspan="8">Keine passenden Titel für diesen Filter.</td></tr>`;
+        return;
+      }
+
+      els.assetTableBody.innerHTML = rows.map((item) => {
+        const dist = item.dist_buy_pct !== null ? `${item.dist_buy_pct > 0 ? "+" : ""}${item.dist_buy_pct}%` : "–";
+        const origHint = item.latest_currency !== "EUR" && item.latest_price
+          ? `<div style="font-size:0.72rem;color:var(--muted)">${item.latest_price.toFixed(2)} ${escapeHtml(item.latest_currency)}</div>`
+          : "";
+        return `
+          <tr data-symbol="${escapeHtml(item.symbol)}" class="${item.symbol === state.selectedSymbol ? "selected-row" : ""}">
+            <td><span class="badge badge-${escapeHtml(item.traffic_light)}"><span class="dot"></span>${escapeHtml(item.traffic_light)}</span></td>
+            <td><strong>${escapeHtml(item.name)}</strong><div style="font-size:0.72rem;color:var(--muted)">${escapeHtml(item.symbol)} ${item.wkn ? "· WKN " + escapeHtml(item.wkn) : ""}</div></td>
+            <td>${fmtEur(item.price_eur)}${origHint}</td>
+            <td>${fmtEur(item.buy_target_eur)}</td>
+            <td>${fmtEur(item.sell_target_eur)}</td>
+            <td>${dist}</td>
+            <td>${item.long_term_score}/10 · ${item.stability_score}/10</td>
+            <td class="rec-${escapeHtml(item.recommendation)}">${escapeHtml(item.recommendation)}</td>
+          </tr>
+        `;
+      }).join("");
+
+      for (const tr of els.assetTableBody.querySelectorAll("tr[data-symbol]")) {
+        tr.addEventListener("click", () => selectAsset(tr.dataset.symbol));
+      }
+    }
+
+    async function selectAsset(symbol) {
+      const item = state.items.find((i) => i.symbol === symbol) || state.items[0];
+      if (!item) return;
+      state.selectedSymbol = item.symbol;
+      renderTable();
+
+      els.detailTitle.textContent = `${item.name} (${item.symbol})`;
+      els.detailSubtitle.textContent = `${item.isin || "Krypto"} · Stand: ${fmtDate(item.price_fetched_at)} · Quelle: ${item.price_source || "–"}`;
+      els.detailThesis.textContent = item.investment_thesis || "";
+
+      els.inputBuy.value = item.buy_target_eur ?? "";
+      els.inputSell.value = item.sell_target_eur ?? "";
+      els.inputRec.value = item.recommendation || "HALTEN";
+      els.inputNote.value = item.target_note || "";
+
+      renderReport(item.report);
+      renderAssetNews(item.symbol);
+      await loadAssetChart(item);
+    }
+
+    function renderReport(r) {
+      if (!r) {
+        els.balanceBadge.className = "badge badge-GELB";
+        els.balanceBadge.textContent = "Keine Daten";
+        els.reportMetrics.innerHTML = "";
+        els.reportNotes.textContent = "";
+        return;
+      }
+
+      const bClass = r.balance_quality === "STARK" || r.balance_quality === "SOLIDE"
+        ? "GRUEN"
+        : r.balance_quality === "KRITISCH" ? "ROT" : "GELB";
+      els.balanceBadge.className = `badge badge-${bClass}`;
+      els.balanceBadge.textContent = `Bilanz: ${r.balance_quality}`;
+
+      const tiles = [
+        ["Berichtszeitraum", r.period || "–"],
+        ["Umsatz / Rendite", r.revenue_text || "–"],
+        ["Op. Marge / Wachstum", `${r.op_margin_pct ?? "–"}% · YoY ${r.revenue_yoy_pct ?? "–"}%`],
+        ["Freier Geldzufluss", r.fcf_text || "–"],
+        ["Bilanz / Verschuldung", r.balance_sheet_text || "–"],
+        ["KGV / Erwartetes KGV", `${r.pe_ratio ?? "–"} / ${r.forward_pe ?? "–"}`]
+      ];
+      els.reportMetrics.innerHTML = tiles.map(([lbl, val]) => `
+        <div class="metric-tile">
+          <div class="m-lbl">${escapeHtml(lbl)}</div>
+          <div class="m-val">${escapeHtml(val)}</div>
+        </div>
+      `).join("");
+      els.reportNotes.textContent = `${r.fiscal_year_summary || ""} — ${r.report_notes || ""}`;
+    }
+
+    async function loadAssetChart(item) {
+      if (state.chart) {
+        state.chart.destroy();
+        state.chart = null;
+      }
+
+      try {
+        const res = await fetch(`${WORKER_BASE}/snapshots?symbol=${encodeURIComponent(item.symbol)}&limit=40`);
+        const json = await res.json();
+        const rows = (json.data || []).reverse();
+        const fx = item.latest_currency === "EUR" ? 1 : item.latest_currency === "HKD" ? state.fx.usd_to_eur / 7.78 : state.fx.usd_to_eur;
+
+        const labels = rows.map((r) => fmtDate(r.fetched_at));
+        const valuesEur = rows.map((r) => Number((Number(r.price) * fx).toFixed(2)));
+        const buyLine = item.buy_target_eur ? rows.map(() => item.buy_target_eur) : [];
+        const sellLine = item.sell_target_eur ? rows.map(() => item.sell_target_eur) : [];
+
+        const datasets = [
+          {
+            label: `${item.symbol} (EUR)`,
+            data: valuesEur,
+            borderColor: "#38bdf8",
+            backgroundColor: "rgba(56,189,248,0.14)",
+            borderWidth: 2,
+            fill: true,
+            tension: 0.2
+          }
+        ];
+        if (buyLine.length) {
+          datasets.push({
+            label: "Soll-Kauf (Grün)",
+            data: buyLine,
+            borderColor: "#22c55e",
+            borderDash: [5, 5],
+            borderWidth: 1.5,
+            pointRadius: 0
+          });
+        }
+        if (sellLine.length) {
+          datasets.push({
+            label: "Soll-Verkauf (Rot)",
+            data: sellLine,
+            borderColor: "#ef4444",
+            borderDash: [5, 5],
+            borderWidth: 1.5,
+            pointRadius: 0
+          });
+        }
+
+        state.chart = new Chart(els.detailChart, {
+          type: "line",
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: "#e2e8f0" } } },
+            scales: {
+              x: { ticks: { color: "#94a3b8", maxTicksLimit: 6 }, grid: { color: "rgba(148,163,184,0.12)" } },
+              y: { ticks: { color: "#94a3b8", callback: (v) => `${v} €` }, grid: { color: "rgba(148,163,184,0.12)" } }
+            }
+          }
+        });
+      } catch (_) {}
+    }
+
+    function renderAssetNews(symbol) {
+      const list = state.news.filter((n) => n.symbol === symbol).slice(0, 6);
+      els.assetNewsList.innerHTML = list.length
+        ? list.map(newsHtml).join("")
+        : `<div class="subline">Noch keine gespeicherten Meldungen – oben auf „Nachrichten laden“ klicken.</div>`;
+    }
+
+    function renderGlobalNews() {
+      const list = state.news.slice(0, 15);
+      els.globalNewsList.innerHTML = list.length
+        ? list.map(newsHtml).join("")
+        : `<div class="subline">Noch keine Meldungen im Archiv.</div>`;
+    }
+
+    function newsHtml(n) {
+      const cls = n.sentiment === "CHANCE" ? "GRUEN" : n.sentiment === "RISIKO" ? "ROT" : "GELB";
+      const safeUrl = n.url && /^https?:\/\//i.test(n.url) ? escapeHtml(n.url) : "#";
+      return `
+        <div class="news-item">
+          <a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.headline)}</a>
+          <div class="news-meta">
+            <span class="badge badge-${cls}">${escapeHtml(n.sentiment)}</span>
+            <strong>${escapeHtml(n.symbol)}</strong>
+            <span>${escapeHtml(n.source || "Nachrichten")}</span>
+            <span>${fmtDate(n.published_at)}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    for (const btn of els.catFilters.querySelectorAll("button")) {
+      btn.addEventListener("click", () => {
+        for (const b of els.catFilters.querySelectorAll("button")) b.classList.remove("active");
+        btn.classList.add("active");
+        state.catFilter = btn.dataset.cat;
+        renderTable();
+      });
+    }
+
+    els.lightFilter.addEventListener("change", (e) => {
+      state.lightFilter = e.target.value;
+      renderTable();
+    });
+
+    els.searchInput.addEventListener("input", (e) => {
+      state.search = e.target.value.trim();
+      renderTable();
+    });
+
+    els.reloadBtn.addEventListener("click", loadDashboard);
+
+    els.syncQuotesBtn.addEventListener("click", async () => {
+      els.syncQuotesBtn.disabled = true;
+      els.statusLine.textContent = "Aktualisiere Kurse über Worker-Pakete …";
+      try {
+        await fetch(`${WORKER_BASE}/sync-quotes?batch=0&limit=8`);
+        await fetch(`${WORKER_BASE}/sync-quotes?batch=1&limit=8`);
+        await fetch(`${WORKER_BASE}/sync-quotes?batch=2&limit=8`);
+        await loadDashboard();
+      } catch (err) {
+        showError(`Kurse konnten nicht aktualisiert werden: ${err.message}`);
+      } finally {
+        els.syncQuotesBtn.disabled = false;
+      }
+    });
+
+    els.syncNewsBtn.addEventListener("click", async () => {
+      els.syncNewsBtn.disabled = true;
+      els.statusLine.textContent = `Lade Nachrichten für ${state.selectedSymbol} …`;
+      try {
+        await fetch(`${WORKER_BASE}/sync-news?symbol=${encodeURIComponent(state.selectedSymbol)}`);
+        await loadDashboard();
+      } catch (err) {
+        showError(`Nachrichten-Abruf fehlgeschlagen: ${err.message}`);
+      } finally {
+        els.syncNewsBtn.disabled = false;
+      }
+    });
+
+    els.fetchSingleBtn.addEventListener("click", async () => {
+      els.fetchSingleBtn.disabled = true;
+      try {
+        await fetch(`${WORKER_BASE}/fetch-quote?symbol=${encodeURIComponent(state.selectedSymbol)}`);
+        await loadDashboard();
+      } catch (err) {
+        showError(`Einzelkurs fehlgeschlagen: ${err.message}`);
+      } finally {
+        els.fetchSingleBtn.disabled = false;
+      }
+    });
+
+    els.targetForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      showError("");
+      try {
+        const headers = { "Content-Type": "application/json" };
+        if (els.inputPin.value.trim()) headers["X-Admin-Pin"] = els.inputPin.value.trim();
+
+        const res = await fetch(`${WORKER_BASE}/targets`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            symbol: state.selectedSymbol,
+            buy_target_eur: els.inputBuy.value,
+            sell_target_eur: els.inputSell.value,
+            recommendation: els.inputRec.value,
+            target_note: els.inputNote.value
+          })
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
+        await loadDashboard();
+      } catch (err) {
+        showError(`Speichern fehlgeschlagen: ${err.message}`);
+      }
+    });
+
+    loadDashboard();
+  </script>
+</body>
+</html>
