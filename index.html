@@ -3,23 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portfolio Analyse-Dashboard | A2N6LC & Beobachtungsliste</title>
+  <title>Portfolio Analyse-Dashboard | A2N6LC &amp; Beobachtungsliste</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
       --bg: #0b1120;
       --surface: #131c31;
-      --surface-2: #1c2844;
+      --surface-2: #1a2540;
       --border: #2a3a5c;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --green: #22c55e;
-      --green-bg: rgba(34, 197, 94, 0.16);
-      --yellow: #eab308;
-      --yellow-bg: rgba(234, 179, 8, 0.16);
-      --red: #ef4444;
-      --red-bg: rgba(239, 68, 68, 0.16);
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --indigo: #818cf8;
       --radius: 12px;
     }
 
@@ -35,7 +31,7 @@
     }
 
     .app {
-      max-width: 1240px;
+      max-width: 1280px;
       margin: 0 auto;
       display: grid;
       gap: 14px;
@@ -55,7 +51,6 @@
 
     .topbar h1 { margin: 0; font-size: 1.15rem; }
     .subline { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
-
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     button, select, input {
@@ -65,7 +60,7 @@
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 7px 11px;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
     }
 
     button { cursor: pointer; }
@@ -100,8 +95,8 @@
       border-radius: var(--radius);
       padding: 13px 14px;
     }
-    .kpi-label { font-size: 0.74rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
-    .kpi-value { font-size: 1.3rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi-label { font-size: 0.73rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
+    .kpi-value { font-size: 1.28rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
     .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
 
     .panel {
@@ -120,33 +115,38 @@
     }
     .pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
 
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 9px;
-      border-radius: 999px;
+    .status-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 6px;
       font-size: 0.76rem;
-      font-weight: 600;
-      white-space: nowrap;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
     }
-    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
-    .badge-GRUEN { background: var(--green-bg); color: #86efac; }
-    .badge-GRUEN .dot { background: var(--green); }
-    .badge-GELB { background: var(--yellow-bg); color: #fde047; }
-    .badge-GELB .dot { background: var(--yellow); }
-    .badge-ROT { background: var(--red-bg); color: #fca5a5; }
-    .badge-ROT .dot { background: var(--red); }
-
-    .rec-KAUFEN { color: #86efac; font-weight: 600; }
-    .rec-HALTEN { color: #fde047; font-weight: 600; }
-    .rec-MEIDEN { color: #fca5a5; font-weight: 600; }
+    .status-KAUFEN {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #bae6fd;
+    }
+    .status-HALTEN {
+      border-color: #475569;
+      background: rgba(148, 163, 184, 0.12);
+      color: #e2e8f0;
+    }
+    .status-VERKAUFEN {
+      border-color: var(--indigo);
+      background: rgba(129, 140, 248, 0.16);
+      color: #c7d2fe;
+    }
 
     .table-wrap { overflow-x: auto; }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       font-variant-numeric: tabular-nums;
     }
     th, td {
@@ -155,7 +155,7 @@
       border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
-    th { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; }
+    th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; }
     tbody tr { cursor: pointer; transition: background 0.15s; }
     tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
     tbody tr.selected-row { background: rgba(56, 189, 248, 0.14); }
@@ -165,11 +165,30 @@
       grid-template-columns: 1fr;
       gap: 14px;
     }
-    @media (min-width: 960px) {
-      .detail-grid { grid-template-columns: 1.25fr 1fr; }
+    @media (min-width: 980px) {
+      .detail-grid { grid-template-columns: 1.3fr 1fr; }
     }
 
-    .chart-box { position: relative; height: 280px; width: 100%; }
+    .chart-box { position: relative; height: 290px; width: 100%; }
+    .bar-box { position: relative; height: 220px; width: 100%; margin-top: 10px; }
+
+    .period-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+      margin: 10px 0;
+    }
+    @media (max-width: 600px) {
+      .period-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .period-chip {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+    }
+    .period-chip .p-lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
+    .period-chip .p-val { font-size: 0.92rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
 
     .metrics-grid {
       display: grid;
@@ -183,15 +202,25 @@
       border-radius: 8px;
       padding: 9px 10px;
     }
-    .metric-tile .m-lbl { font-size: 0.72rem; color: var(--muted); }
-    .metric-tile .m-val { font-size: 0.92rem; font-weight: 600; margin-top: 2px; }
+    .metric-tile .m-lbl { font-size: 0.71rem; color: var(--muted); }
+    .metric-tile .m-val { font-size: 0.9rem; font-weight: 600; margin-top: 2px; }
+
+    .risk-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 12px;
+      margin-top: 10px;
+      font-size: 0.84rem;
+    }
+    .risk-box strong { color: #e2e8f0; }
 
     .target-form {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
-      margin-top: 10px;
-      padding-top: 10px;
+      margin-top: 12px;
+      padding-top: 12px;
       border-top: 1px solid var(--border);
     }
     .target-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.76rem; color: var(--muted); }
@@ -212,9 +241,9 @@
     .news-meta { font-size: 0.75rem; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
     .alert-banner {
-      background: var(--red-bg);
-      border: 1px solid rgba(239, 68, 68, 0.45);
-      color: #fecaca;
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid var(--border);
+      color: var(--text);
       padding: 10px 14px;
       border-radius: var(--radius);
       display: none;
@@ -228,7 +257,7 @@
     <header class="topbar">
       <div>
         <h1>Portfolio Analyse-Dashboard</h1>
-        <div id="statusLine" class="subline">Verbinde mit Worker …</div>
+        <div id="statusLine" class="subline">Verbinde mit Server …</div>
       </div>
       <div class="btn-row">
         <button id="reloadBtn" type="button">Neu laden</button>
@@ -243,29 +272,29 @@
       <div class="kpi-card">
         <div class="kpi-label">Mein KI-ETF (A2N6LC)</div>
         <div id="kpiA2Price" class="kpi-value">–</div>
-        <div id="kpiA2Meta" class="kpi-sub">Soll-Kauf 175 € / Verkauf 235 €</div>
+        <div id="kpiA2Meta" class="kpi-sub">–</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Ampel Grün (Kaufen)</div>
-        <div id="kpiGreen" class="kpi-value" style="color: var(--green);">–</div>
-        <div class="kpi-sub">Zielkaufkurs erreicht</div>
+        <div class="kpi-label">Im Kaufbereich (KAUFEN)</div>
+        <div id="kpiBuy" class="kpi-value">–</div>
+        <div class="kpi-sub">Kurs ≤ Soll-Kaufkurs</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Ampel Gelb (Beobachten)</div>
-        <div id="kpiYellow" class="kpi-value" style="color: var(--yellow);">–</div>
-        <div class="kpi-sub">Halten / auf Rücksetzer warten</div>
+        <div class="kpi-label">In der Spanne (HALTEN)</div>
+        <div id="kpiHold" class="kpi-value">–</div>
+        <div class="kpi-sub">Zwischen Soll-Kauf &amp; Soll-Verkauf</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Ampel Rot (Verkaufen / Meiden)</div>
-        <div id="kpiRed" class="kpi-value" style="color: var(--red);">–</div>
-        <div class="kpi-sub">Risikowert oder Verkaufsziel</div>
+        <div class="kpi-label">Über Verkaufsziel (VERKAUFEN)</div>
+        <div id="kpiSell" class="kpi-value">–</div>
+        <div class="kpi-sub">Kurs ≥ Soll-Verkaufskurs</div>
       </div>
     </section>
 
     <section class="panel">
       <div class="filters">
         <div class="pill-group" id="catFilters">
-          <button type="button" class="active" data-cat="ALL">Alle (23)</button>
+          <button type="button" class="active" data-cat="ALL">Alle</button>
           <button type="button" data-cat="EIGENES_DEPOT">Mein ETF</button>
           <button type="button" data-cat="SPARPLAN">Sparpläne</button>
           <button type="button" data-cat="EINZELAKTIE">Einzelaktien</button>
@@ -273,11 +302,11 @@
           <button type="button" data-cat="KRYPTO">Krypto</button>
         </div>
         <div class="btn-row">
-          <select id="lightFilter" aria-label="Ampelfilter">
-            <option value="ALL">Alle Ampeln</option>
-            <option value="GRUEN">Nur Grün (Kaufen)</option>
-            <option value="GELB">Nur Gelb (Beobachten)</option>
-            <option value="ROT">Nur Rot (Verkaufen/Meiden)</option>
+          <select id="statusFilter" aria-label="Statusfilter">
+            <option value="ALL">Alle Status</option>
+            <option value="KAUFEN">Nur KAUFEN</option>
+            <option value="HALTEN">Nur HALTEN</option>
+            <option value="VERKAUFEN">Nur VERKAUFEN</option>
           </select>
           <input id="searchInput" type="search" placeholder="Suche (Name, WKN, Kürzel)…" />
         </div>
@@ -287,14 +316,14 @@
         <table>
           <thead>
             <tr>
-              <th>Ampel</th>
+              <th>Status</th>
               <th>Titel</th>
               <th>Kurs (EUR)</th>
-              <th>Soll-Kauf</th>
-              <th>Soll-Verkauf</th>
-              <th>Abst. Kauf</th>
-              <th>Langfrist / Stab.</th>
-              <th>Empfehlung</th>
+              <th>Spanne (Kauf – Verkauf)</th>
+              <th>Kurs-Einordnung</th>
+              <th>52-Wochen-Korridor</th>
+              <th>Wachstumsprognose</th>
+              <th>Risiko (12/2026)</th>
             </tr>
           </thead>
           <tbody id="assetTableBody"></tbody>
@@ -309,11 +338,32 @@
             <h2 id="detailTitle" style="margin: 0; font-size: 1.05rem;">Detailansicht</h2>
             <div id="detailSubtitle" class="subline">Titel oben anklicken</div>
           </div>
-          <button id="fetchSingleBtn" class="primary" type="button">Einzelkurs jetzt holen</button>
+          <div class="btn-row">
+            <button id="fetchSingleBtn" class="primary" type="button">Einzelkurs holen</button>
+          </div>
         </div>
+
+        <div class="filters" style="margin: 8px 0;">
+          <div class="pill-group" id="rangeButtons">
+            <button type="button" class="active" data-range="MAX">Seit Beginn</button>
+            <button type="button" data-range="5Y">5 Jahre</button>
+            <button type="button" data-range="3Y">3 Jahre</button>
+            <button type="button" data-range="1Y">1 Jahr</button>
+            <button type="button" data-range="SNAPS">15-Min-Kurswerte</button>
+          </div>
+          <select id="compareSelect" aria-label="Vergleichstitel">
+            <option value="">Vergleich: Kein Vergleich</option>
+            <option value="XAIX.DE">Vergleich mit A2N6LC (KI-ETF)</option>
+            <option value="VWCE.DE">Vergleich mit VWCE (Welt-ETF)</option>
+          </select>
+        </div>
+
+        <div id="periodStrip" class="period-strip"></div>
+
         <div class="chart-box">
           <canvas id="detailChart"></canvas>
         </div>
+
         <p id="detailThesis" style="font-size: 0.85rem; color: var(--muted); margin: 10px 0 0;"></p>
 
         <form id="targetForm" class="target-form">
@@ -326,18 +376,10 @@
             <input id="inputSell" type="number" step="0.01" />
           </label>
           <label>
-            Empfehlung
-            <select id="inputRec">
-              <option value="KAUFEN">KAUFEN</option>
-              <option value="HALTEN">HALTEN</option>
-              <option value="MEIDEN">MEIDEN</option>
-            </select>
-          </label>
-          <label>
-            Admin-PIN (falls gesetzt)
+            Schutz-PIN (falls gesetzt)
             <input id="inputPin" type="password" placeholder="Optional" />
           </label>
-          <label class="full">
+          <label>
             Notiz zur Strategie
             <input id="inputNote" type="text" placeholder="Begründung / Einstiegsregel" />
           </label>
@@ -349,14 +391,49 @@
 
       <div class="panel">
         <div class="filters">
-          <h2 style="margin: 0; font-size: 1.05rem;">Jahresbilanz & Quartalsbericht</h2>
-          <span id="balanceBadge" class="badge badge-GELB">–</span>
+          <h2 style="margin: 0; font-size: 1.05rem;">Risikoanalyse (13.12.2026) &amp; Bilanz</h2>
+          <div class="btn-row">
+            <span id="riskBadge" class="status-pill">–</span>
+            <button id="syncFundBtn" type="button">Kennzahlen aktualisieren</button>
+          </div>
         </div>
+
+        <div id="riskDetailBox" class="risk-box">–</div>
+
         <div id="reportMetrics" class="metrics-grid"></div>
-        <p id="reportNotes" style="font-size: 0.83rem; color: var(--muted); margin: 10px 0 0;"></p>
+        <p id="reportNotes" style="font-size: 0.82rem; color: var(--muted); margin: 10px 0 0;"></p>
 
         <h3 style="margin: 16px 0 6px; font-size: 0.95rem;">Aktuelle Meldungen zum Titel</h3>
         <div id="assetNewsList" class="news-list"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="filters">
+        <div>
+          <h2 style="margin: 0; font-size: 1.02rem;">Jahresscheiben-Vergleich (Rendite &amp; Rückschlag je Kalenderjahr)</h2>
+          <div id="yearSliceHint" class="subline">Wähle oben einen Titel für alle historischen Jahresscheiben seit Beginn</div>
+        </div>
+      </div>
+      <div class="bar-box">
+        <canvas id="yearBarChart"></canvas>
+      </div>
+      <div class="table-wrap" style="margin-top: 12px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Jahr</th>
+              <th>Jahresstart</th>
+              <th>Jahresende</th>
+              <th>Rendite (%)</th>
+              <th>Jahrestief</th>
+              <th>Jahreshoch</th>
+              <th>Max. Rückschlag im Jahr</th>
+              <th>Vergleich (%)</th>
+            </tr>
+          </thead>
+          <tbody id="yearTableBody"></tbody>
+        </table>
       </div>
     </section>
 
@@ -374,10 +451,14 @@
       news: [],
       fx: { usd_to_eur: 0.92 },
       catFilter: "ALL",
-      lightFilter: "ALL",
+      statusFilter: "ALL",
       search: "",
       selectedSymbol: "XAIX.DE",
-      chart: null
+      range: "MAX",
+      compareSymbol: "",
+      historyCache: new Map(),
+      chart: null,
+      yearChart: null
     };
 
     const els = {
@@ -388,28 +469,35 @@
       syncNewsBtn: document.getElementById("syncNewsBtn"),
       kpiA2Price: document.getElementById("kpiA2Price"),
       kpiA2Meta: document.getElementById("kpiA2Meta"),
-      kpiGreen: document.getElementById("kpiGreen"),
-      kpiYellow: document.getElementById("kpiYellow"),
-      kpiRed: document.getElementById("kpiRed"),
+      kpiBuy: document.getElementById("kpiBuy"),
+      kpiHold: document.getElementById("kpiHold"),
+      kpiSell: document.getElementById("kpiSell"),
       catFilters: document.getElementById("catFilters"),
-      lightFilter: document.getElementById("lightFilter"),
+      statusFilter: document.getElementById("statusFilter"),
       searchInput: document.getElementById("searchInput"),
       assetTableBody: document.getElementById("assetTableBody"),
       detailTitle: document.getElementById("detailTitle"),
       detailSubtitle: document.getElementById("detailSubtitle"),
       fetchSingleBtn: document.getElementById("fetchSingleBtn"),
+      rangeButtons: document.getElementById("rangeButtons"),
+      compareSelect: document.getElementById("compareSelect"),
+      periodStrip: document.getElementById("periodStrip"),
       detailChart: document.getElementById("detailChart"),
       detailThesis: document.getElementById("detailThesis"),
       targetForm: document.getElementById("targetForm"),
       inputBuy: document.getElementById("inputBuy"),
       inputSell: document.getElementById("inputSell"),
-      inputRec: document.getElementById("inputRec"),
       inputPin: document.getElementById("inputPin"),
       inputNote: document.getElementById("inputNote"),
-      balanceBadge: document.getElementById("balanceBadge"),
+      riskBadge: document.getElementById("riskBadge"),
+      syncFundBtn: document.getElementById("syncFundBtn"),
+      riskDetailBox: document.getElementById("riskDetailBox"),
       reportMetrics: document.getElementById("reportMetrics"),
       reportNotes: document.getElementById("reportNotes"),
       assetNewsList: document.getElementById("assetNewsList"),
+      yearSliceHint: document.getElementById("yearSliceHint"),
+      yearBarChart: document.getElementById("yearBarChart"),
+      yearTableBody: document.getElementById("yearTableBody"),
       globalNewsList: document.getElementById("globalNewsList")
     };
 
@@ -424,6 +512,12 @@
     function fmtEur(v) {
       if (v === null || v === undefined || !Number.isFinite(Number(v))) return "–";
       return `${Number(v).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+    }
+
+    function fmtPct(v) {
+      if (v === null || v === undefined || !Number.isFinite(Number(v))) return "–";
+      const n = Number(v);
+      return `${n > 0 ? "+" : ""}${n.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
     }
 
     function fmtDate(iso) {
@@ -445,7 +539,7 @@
     async function loadDashboard() {
       showError("");
       els.reloadBtn.disabled = true;
-      els.statusLine.textContent = "Lade Analyse-Daten aus Supabase …";
+      els.statusLine.textContent = "Lade Analyse-Daten …";
       try {
         const res = await fetch(`${WORKER_BASE}/dashboard`);
         const data = await res.json();
@@ -455,7 +549,7 @@
         state.news = data.news || [];
         state.fx = data.fx || { usd_to_eur: 0.92 };
 
-        els.statusLine.textContent = `${state.items.length} Titel aktiv · 1 USD = ${state.fx.usd_to_eur.toFixed(4)} EUR · Stand: ${fmtDate(new Date().toISOString())}`;
+        els.statusLine.textContent = `${state.items.length} Titel · 1 USD = ${state.fx.usd_to_eur.toFixed(4)} EUR · Stand: ${fmtDate(new Date().toISOString())}`;
         renderKpis(data.counts || {});
         renderTable();
         await selectAsset(state.selectedSymbol);
@@ -472,17 +566,17 @@
       const a2 = state.items.find((i) => i.symbol === "XAIX.DE");
       if (a2) {
         els.kpiA2Price.textContent = fmtEur(a2.price_eur);
-        els.kpiA2Meta.textContent = `Ampel: ${a2.traffic_label} · Soll ${fmtEur(a2.buy_target_eur)} / ${fmtEur(a2.sell_target_eur)}`;
+        els.kpiA2Meta.textContent = `${a2.action_status} · ${a2.position_text}`;
       }
-      els.kpiGreen.textContent = counts.green ?? 0;
-      els.kpiYellow.textContent = counts.yellow ?? 0;
-      els.kpiRed.textContent = counts.red ?? 0;
+      els.kpiBuy.textContent = counts.buy ?? 0;
+      els.kpiHold.textContent = counts.hold ?? 0;
+      els.kpiSell.textContent = counts.sell ?? 0;
     }
 
     function getFilteredItems() {
       return state.items.filter((item) => {
         if (state.catFilter !== "ALL" && item.category !== state.catFilter) return false;
-        if (state.lightFilter !== "ALL" && item.traffic_light !== state.lightFilter) return false;
+        if (state.statusFilter !== "ALL" && item.action_status !== state.statusFilter) return false;
         if (state.search) {
           const hay = `${item.name} ${item.symbol} ${item.wkn || ""} ${item.isin || ""}`.toLowerCase();
           if (!hay.includes(state.search.toLowerCase())) return false;
@@ -499,20 +593,29 @@
       }
 
       els.assetTableBody.innerHTML = rows.map((item) => {
-        const dist = item.dist_buy_pct !== null ? `${item.dist_buy_pct > 0 ? "+" : ""}${item.dist_buy_pct}%` : "–";
         const origHint = item.latest_currency !== "EUR" && item.latest_price
           ? `<div style="font-size:0.72rem;color:var(--muted)">${item.latest_price.toFixed(2)} ${escapeHtml(item.latest_currency)}</div>`
           : "";
+        const w52Text = item.week52_low_eur && item.week52_high_eur
+          ? `${item.week52_low_eur.toFixed(2)} – ${item.week52_high_eur.toFixed(2)} €<div style="font-size:0.72rem;color:var(--muted)">Position: ${item.week52_pos_pct ?? "–"} %</div>`
+          : "–";
+        const growthShort = item.report?.forecast_growth_text
+          ? escapeHtml(item.report.forecast_growth_text.slice(0, 34)) + (item.report.forecast_growth_text.length > 34 ? "…" : "")
+          : "–";
+        const riskShort = item.report?.risk_level
+          ? `${escapeHtml(item.report.risk_level)}<div style="font-size:0.72rem;color:var(--muted)">Schwankung ${item.report.volatility_1y_pct ?? "–"} %</div>`
+          : "–";
+
         return `
           <tr data-symbol="${escapeHtml(item.symbol)}" class="${item.symbol === state.selectedSymbol ? "selected-row" : ""}">
-            <td><span class="badge badge-${escapeHtml(item.traffic_light)}"><span class="dot"></span>${escapeHtml(item.traffic_light)}</span></td>
+            <td><span class="status-pill status-${escapeHtml(item.action_status)}">${escapeHtml(item.action_status)}</span></td>
             <td><strong>${escapeHtml(item.name)}</strong><div style="font-size:0.72rem;color:var(--muted)">${escapeHtml(item.symbol)} ${item.wkn ? "· WKN " + escapeHtml(item.wkn) : ""}</div></td>
             <td>${fmtEur(item.price_eur)}${origHint}</td>
-            <td>${fmtEur(item.buy_target_eur)}</td>
-            <td>${fmtEur(item.sell_target_eur)}</td>
-            <td>${dist}</td>
-            <td>${item.long_term_score}/10 · ${item.stability_score}/10</td>
-            <td class="rec-${escapeHtml(item.recommendation)}">${escapeHtml(item.recommendation)}</td>
+            <td>${fmtEur(item.buy_target_eur)} – ${fmtEur(item.sell_target_eur)}</td>
+            <td style="white-space:normal;min-width:155px;font-size:0.8rem;">${escapeHtml(item.position_text)}</td>
+            <td>${w52Text}</td>
+            <td style="white-space:normal;max-width:170px;font-size:0.8rem;">${growthShort}</td>
+            <td>${riskShort}</td>
           </tr>
         `;
       }).join("");
@@ -529,42 +632,47 @@
       renderTable();
 
       els.detailTitle.textContent = `${item.name} (${item.symbol})`;
-      els.detailSubtitle.textContent = `${item.isin || "Krypto"} · Stand: ${fmtDate(item.price_fetched_at)} · Quelle: ${item.price_source || "–"}`;
+      els.detailSubtitle.textContent = `${item.isin || "Krypto"} · Stand: ${fmtDate(item.price_fetched_at)} · Status: ${item.action_status} (${item.position_text})`;
       els.detailThesis.textContent = item.investment_thesis || "";
 
       els.inputBuy.value = item.buy_target_eur ?? "";
       els.inputSell.value = item.sell_target_eur ?? "";
-      els.inputRec.value = item.recommendation || "HALTEN";
       els.inputNote.value = item.target_note || "";
+      els.syncFundBtn.style.display = item.quote_provider === "finnhub" ? "inline-block" : "none";
 
-      renderReport(item.report);
+      renderReportAndRisk(item);
       renderAssetNews(item.symbol);
-      await loadAssetChart(item);
+      await renderHistoryAndSlices(item);
     }
 
-    function renderReport(r) {
+    function renderReportAndRisk(item) {
+      const r = item.report;
       if (!r) {
-        els.balanceBadge.className = "badge badge-GELB";
-        els.balanceBadge.textContent = "Keine Daten";
+        els.riskBadge.textContent = "Risiko: –";
+        els.riskDetailBox.textContent = "Keine detaillierte Risikoanalyse hinterlegt.";
         els.reportMetrics.innerHTML = "";
         els.reportNotes.textContent = "";
         return;
       }
 
-      const bClass = r.balance_quality === "STARK" || r.balance_quality === "SOLIDE"
-        ? "GRUEN"
-        : r.balance_quality === "KRITISCH" ? "ROT" : "GELB";
-      els.balanceBadge.className = `badge badge-${bClass}`;
-      els.balanceBadge.textContent = `Bilanz: ${r.balance_quality}`;
+      els.riskBadge.textContent = `Risiko: ${r.risk_level || "–"}`;
+      els.riskDetailBox.innerHTML = `<strong>Risikoanalyse (Stand 13.12.2026):</strong> ${escapeHtml(r.risk_details || "–")}`;
+
+      const w52Str = item.week52_low_eur && item.week52_high_eur
+        ? `${fmtEur(item.week52_low_eur)} – ${fmtEur(item.week52_high_eur)} (${item.week52_pos_pct ?? "–"} %)`
+        : "–";
 
       const tiles = [
-        ["Berichtszeitraum", r.period || "–"],
-        ["Umsatz / Rendite", r.revenue_text || "–"],
-        ["Op. Marge / Wachstum", `${r.op_margin_pct ?? "–"}% · YoY ${r.revenue_yoy_pct ?? "–"}%`],
+        ["52-Wochen-Korridor (Orientierung)", w52Str],
+        ["Wachstumsprognose", r.forecast_growth_text || "–"],
+        ["1J-Schwankung / Max. Verlust", `${r.volatility_1y_pct ?? "–"} % · Max. Verlust ${r.max_drawdown_pct ?? "–"} %`],
+        ["Berichtszeitraum & Umsatz", `${r.period || "–"} · ${r.revenue_text || "–"}`],
+        ["Op. Marge / Jahreswachstum", `${r.op_margin_pct ?? "–"} % · YoY ${r.revenue_yoy_pct ?? "–"} %`],
         ["Freier Geldzufluss", r.fcf_text || "–"],
         ["Bilanz / Verschuldung", r.balance_sheet_text || "–"],
         ["KGV / Erwartetes KGV", `${r.pe_ratio ?? "–"} / ${r.forward_pe ?? "–"}`]
       ];
+
       els.reportMetrics.innerHTML = tiles.map(([lbl, val]) => `
         <div class="metric-tile">
           <div class="m-lbl">${escapeHtml(lbl)}</div>
@@ -574,76 +682,254 @@
       els.reportNotes.textContent = `${r.fiscal_year_summary || ""} — ${r.report_notes || ""}`;
     }
 
-    async function loadAssetChart(item) {
-      if (state.chart) {
-        state.chart.destroy();
-        state.chart = null;
+    async function getHistoryData(symbol) {
+      if (state.historyCache.has(symbol)) {
+        return state.historyCache.get(symbol);
+      }
+      const res = await fetch(`${WORKER_BASE}/history?symbol=${encodeURIComponent(symbol)}`);
+      const json = await res.json();
+      if (!res.ok || !json.ok) {
+        throw new Error(json.error || `HTTP ${res.status}`);
+      }
+      state.historyCache.set(symbol, json);
+      return json;
+    }
+
+    async function renderHistoryAndSlices(item) {
+      if (state.chart) { state.chart.destroy(); state.chart = null; }
+      if (state.yearChart) { state.yearChart.destroy(); state.yearChart = null; }
+
+      if (state.range === "SNAPS") {
+        els.periodStrip.innerHTML = `<div class="period-chip"><div class="p-lbl">Modus</div><div class="p-val">15-Min-Kurswerte</div></div>`;
+        await renderSnapshotChart(item);
+        return;
       }
 
+      els.yearSliceHint.textContent = `Lade Historie seit Beginn für ${item.name} …`;
       try {
-        const res = await fetch(`${WORKER_BASE}/snapshots?symbol=${encodeURIComponent(item.symbol)}&limit=40`);
+        const hist = await getHistoryData(item.symbol);
+        const cmpHist = state.compareSymbol && state.compareSymbol !== item.symbol
+          ? await getHistoryData(state.compareSymbol).catch(() => null)
+          : null;
+
+        const p = hist.periods || {};
+        els.periodStrip.innerHTML = [
+          ["Seit Beginn (" + hist.sinceDate + ")", fmtPct(p.maxPct)],
+          ["5 Jahre", fmtPct(p.y5Pct)],
+          ["3 Jahre", fmtPct(p.y3Pct)],
+          ["1 Jahr", fmtPct(p.y1Pct)],
+          ["2026 (Lfd. Jahr)", fmtPct(p.ytdPct)]
+        ].map(([lbl, val]) => `
+          <div class="period-chip">
+            <div class="p-lbl">${escapeHtml(lbl)}</div>
+            <div class="p-val">${escapeHtml(val)}</div>
+          </div>
+        `).join("");
+
+        renderMainHistoryChart(item, hist, cmpHist);
+        renderYearSlices(hist, cmpHist);
+      } catch (err) {
+        els.periodStrip.innerHTML = "";
+        els.yearSliceHint.textContent = `Historie nicht verfügbar (${err.message}). Zeige 15-Min-Kurswerte.`;
+        await renderSnapshotChart(item);
+      }
+    }
+
+    function filterSeriesByRange(series, range) {
+      if (!series.length || range === "MAX") return series;
+      const weeks = range === "5Y" ? 260 : range === "3Y" ? 156 : 52;
+      return series.slice(Math.max(0, series.length - weeks));
+    }
+
+    function renderMainHistoryChart(item, hist, cmpHist) {
+      const slice = filterSeriesByRange(hist.series || [], state.range);
+      const labels = slice.map((pt) => pt.date);
+
+      const datasets = [];
+      if (cmpHist) {
+        const base = slice[0]?.close || 1;
+        const mainPct = slice.map((pt) => Number((((pt.close - base) / base) * 100).toFixed(2)));
+
+        const cmpMap = new Map((cmpHist.series || []).map((pt) => [pt.date, pt.close]));
+        let cmpBase = null;
+        const cmpPct = slice.map((pt) => {
+          const val = cmpMap.get(pt.date);
+          if (val === undefined) return null;
+          if (cmpBase === null) cmpBase = val;
+          return Number((((val - cmpBase) / cmpBase) * 100).toFixed(2));
+        });
+
+        datasets.push({
+          label: `${item.symbol} (%)`,
+          data: mainPct,
+          borderColor: "#38bdf8",
+          backgroundColor: "rgba(56,189,248,0.12)",
+          borderWidth: 2,
+          pointRadius: 0,
+          fill: true,
+          tension: 0.15
+        });
+        datasets.push({
+          label: `${cmpHist.symbol} (%)`,
+          data: cmpPct,
+          borderColor: "#818cf8",
+          borderWidth: 2,
+          pointRadius: 0,
+          spanGaps: true,
+          tension: 0.15
+        });
+
+        state.chart = new Chart(els.detailChart, {
+          type: "line",
+          data: { labels, datasets },
+          options: chartOpts("%")
+        });
+        return;
+      }
+
+      const fx = hist.currency === "EUR" ? 1 : hist.currency === "HKD" ? state.fx.usd_to_eur / 7.78 : state.fx.usd_to_eur;
+      const valuesEur = slice.map((pt) => Number((pt.close * fx).toFixed(2)));
+      datasets.push({
+        label: `${item.symbol} (ca. EUR)`,
+        data: valuesEur,
+        borderColor: "#38bdf8",
+        backgroundColor: "rgba(56,189,248,0.14)",
+        borderWidth: 2,
+        pointRadius: 0,
+        fill: true,
+        tension: 0.15
+      });
+
+      if (item.buy_target_eur) {
+        datasets.push({
+          label: "Soll-Kauf",
+          data: slice.map(() => item.buy_target_eur),
+          borderColor: "#94a3b8",
+          borderDash: [5, 5],
+          borderWidth: 1.3,
+          pointRadius: 0
+        });
+      }
+      if (item.sell_target_eur) {
+        datasets.push({
+          label: "Soll-Verkauf",
+          data: slice.map(() => item.sell_target_eur),
+          borderColor: "#818cf8",
+          borderDash: [3, 4],
+          borderWidth: 1.3,
+          pointRadius: 0
+        });
+      }
+
+      state.chart = new Chart(els.detailChart, {
+        type: "line",
+        data: { labels, datasets },
+        options: chartOpts("€")
+      });
+    }
+
+    function renderYearSlices(hist, cmpHist) {
+      const years = hist.years || [];
+      const cmpMap = new Map((cmpHist?.years || []).map((y) => [y.year, y.returnPct]));
+
+      els.yearSliceHint.textContent = `${years.length} Jahresscheiben für ${hist.symbol} (Währung: ${hist.currency}, dividenden- und splitbereinigt seit ${hist.sinceDate})`;
+
+      const ascYears = [...years].reverse();
+      const barDatasets = [
+        {
+          label: `${hist.symbol} Jahresrendite (%)`,
+          data: ascYears.map((y) => y.returnPct),
+          backgroundColor: ascYears.map((y) => (y.returnPct >= 0 ? "rgba(56, 189, 248, 0.72)" : "rgba(148, 163, 184, 0.45)")),
+          borderColor: "#38bdf8",
+          borderWidth: 1
+        }
+      ];
+
+      if (cmpHist) {
+        barDatasets.push({
+          label: `${cmpHist.symbol} Jahresrendite (%)`,
+          data: ascYears.map((y) => cmpMap.get(y.year) ?? null),
+          backgroundColor: "rgba(129, 140, 248, 0.65)",
+          borderColor: "#818cf8",
+          borderWidth: 1
+        });
+      }
+
+      state.yearChart = new Chart(els.yearBarChart, {
+        type: "bar",
+        data: { labels: ascYears.map((y) => String(y.year)), datasets: barDatasets },
+        options: chartOpts("%")
+      });
+
+      els.yearTableBody.innerHTML = years.map((y) => {
+        const cmpVal = cmpHist ? fmtPct(cmpMap.get(y.year)) : "–";
+        return `
+          <tr>
+            <td><strong>${y.year}</strong></td>
+            <td>${y.start.toLocaleString("de-DE", { minimumFractionDigits: 2 })} ${escapeHtml(hist.currency)}</td>
+            <td>${y.end.toLocaleString("de-DE", { minimumFractionDigits: 2 })} ${escapeHtml(hist.currency)}</td>
+            <td><strong>${fmtPct(y.returnPct)}</strong></td>
+            <td>${y.low.toLocaleString("de-DE", { minimumFractionDigits: 2 })}</td>
+            <td>${y.high.toLocaleString("de-DE", { minimumFractionDigits: 2 })}</td>
+            <td>${fmtPct(y.maxDrawdownPct)}</td>
+            <td>${cmpVal}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function renderSnapshotChart(item) {
+      try {
+        const res = await fetch(`${WORKER_BASE}/snapshots?symbol=${encodeURIComponent(item.symbol)}&limit=60`);
         const json = await res.json();
         const rows = (json.data || []).reverse();
         const fx = item.latest_currency === "EUR" ? 1 : item.latest_currency === "HKD" ? state.fx.usd_to_eur / 7.78 : state.fx.usd_to_eur;
 
         const labels = rows.map((r) => fmtDate(r.fetched_at));
         const valuesEur = rows.map((r) => Number((Number(r.price) * fx).toFixed(2)));
-        const buyLine = item.buy_target_eur ? rows.map(() => item.buy_target_eur) : [];
-        const sellLine = item.sell_target_eur ? rows.map(() => item.sell_target_eur) : [];
-
-        const datasets = [
-          {
-            label: `${item.symbol} (EUR)`,
-            data: valuesEur,
-            borderColor: "#38bdf8",
-            backgroundColor: "rgba(56,189,248,0.14)",
-            borderWidth: 2,
-            fill: true,
-            tension: 0.2
-          }
-        ];
-        if (buyLine.length) {
-          datasets.push({
-            label: "Soll-Kauf (Grün)",
-            data: buyLine,
-            borderColor: "#22c55e",
-            borderDash: [5, 5],
-            borderWidth: 1.5,
-            pointRadius: 0
-          });
-        }
-        if (sellLine.length) {
-          datasets.push({
-            label: "Soll-Verkauf (Rot)",
-            data: sellLine,
-            borderColor: "#ef4444",
-            borderDash: [5, 5],
-            borderWidth: 1.5,
-            pointRadius: 0
-          });
-        }
 
         state.chart = new Chart(els.detailChart, {
           type: "line",
-          data: { labels, datasets },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { labels: { color: "#e2e8f0" } } },
-            scales: {
-              x: { ticks: { color: "#94a3b8", maxTicksLimit: 6 }, grid: { color: "rgba(148,163,184,0.12)" } },
-              y: { ticks: { color: "#94a3b8", callback: (v) => `${v} €` }, grid: { color: "rgba(148,163,184,0.12)" } }
-            }
-          }
+          data: {
+            labels,
+            datasets: [
+              {
+                label: `${item.symbol} 15-Min-Kurswerte (EUR)`,
+                data: valuesEur,
+                borderColor: "#38bdf8",
+                backgroundColor: "rgba(56,189,248,0.14)",
+                borderWidth: 2,
+                fill: true,
+                tension: 0.2
+              }
+            ]
+          },
+          options: chartOpts("€")
         });
       } catch (_) {}
+    }
+
+    function chartOpts(unit) {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: { legend: { labels: { color: "#e2e8f0" } } },
+        scales: {
+          x: { ticks: { color: "#94a3b8", maxTicksLimit: 8 }, grid: { color: "rgba(148,163,184,0.12)" } },
+          y: {
+            ticks: { color: "#94a3b8", callback: (v) => `${v} ${unit}` },
+            grid: { color: "rgba(148,163,184,0.12)" }
+          }
+        }
+      };
     }
 
     function renderAssetNews(symbol) {
       const list = state.news.filter((n) => n.symbol === symbol).slice(0, 6);
       els.assetNewsList.innerHTML = list.length
         ? list.map(newsHtml).join("")
-        : `<div class="subline">Noch keine gespeicherten Meldungen – oben auf „Nachrichten laden“ klicken.</div>`;
+        : `<div class="subline">Noch keine Meldungen gespeichert – oben auf „Nachrichten laden“ klicken.</div>`;
     }
 
     function renderGlobalNews() {
@@ -654,13 +940,12 @@
     }
 
     function newsHtml(n) {
-      const cls = n.sentiment === "CHANCE" ? "GRUEN" : n.sentiment === "RISIKO" ? "ROT" : "GELB";
       const safeUrl = n.url && /^https?:\/\//i.test(n.url) ? escapeHtml(n.url) : "#";
       return `
         <div class="news-item">
           <a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.headline)}</a>
           <div class="news-meta">
-            <span class="badge badge-${cls}">${escapeHtml(n.sentiment)}</span>
+            <span class="status-pill">${escapeHtml(n.sentiment)}</span>
             <strong>${escapeHtml(n.symbol)}</strong>
             <span>${escapeHtml(n.source || "Nachrichten")}</span>
             <span>${fmtDate(n.published_at)}</span>
@@ -678,8 +963,24 @@
       });
     }
 
-    els.lightFilter.addEventListener("change", (e) => {
-      state.lightFilter = e.target.value;
+    for (const btn of els.rangeButtons.querySelectorAll("button")) {
+      btn.addEventListener("click", () => {
+        for (const b of els.rangeButtons.querySelectorAll("button")) b.classList.remove("active");
+        btn.classList.add("active");
+        state.range = btn.dataset.range;
+        const item = state.items.find((i) => i.symbol === state.selectedSymbol);
+        if (item) renderHistoryAndSlices(item);
+      });
+    }
+
+    els.compareSelect.addEventListener("change", (e) => {
+      state.compareSymbol = e.target.value;
+      const item = state.items.find((i) => i.symbol === state.selectedSymbol);
+      if (item) renderHistoryAndSlices(item);
+    });
+
+    els.statusFilter.addEventListener("change", (e) => {
+      state.statusFilter = e.target.value;
       renderTable();
     });
 
@@ -692,7 +993,7 @@
 
     els.syncQuotesBtn.addEventListener("click", async () => {
       els.syncQuotesBtn.disabled = true;
-      els.statusLine.textContent = "Aktualisiere Kurse über Worker-Pakete …";
+      els.statusLine.textContent = "Aktualisiere Kurse …";
       try {
         await fetch(`${WORKER_BASE}/sync-quotes?batch=0&limit=8`);
         await fetch(`${WORKER_BASE}/sync-quotes?batch=1&limit=8`);
@@ -715,6 +1016,19 @@
         showError(`Nachrichten-Abruf fehlgeschlagen: ${err.message}`);
       } finally {
         els.syncNewsBtn.disabled = false;
+      }
+    });
+
+    els.syncFundBtn.addEventListener("click", async () => {
+      els.syncFundBtn.disabled = true;
+      els.statusLine.textContent = `Aktualisiere Kennzahlen für ${state.selectedSymbol} …`;
+      try {
+        await fetch(`${WORKER_BASE}/sync-fundamentals?symbol=${encodeURIComponent(state.selectedSymbol)}`);
+        await loadDashboard();
+      } catch (err) {
+        showError(`Kennzahlen-Update fehlgeschlagen: ${err.message}`);
+      } finally {
+        els.syncFundBtn.disabled = false;
       }
     });
 
@@ -744,7 +1058,6 @@
             symbol: state.selectedSymbol,
             buy_target_eur: els.inputBuy.value,
             sell_target_eur: els.inputSell.value,
-            recommendation: els.inputRec.value,
             target_note: els.inputNote.value
           })
         });
