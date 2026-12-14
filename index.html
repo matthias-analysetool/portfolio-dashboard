@@ -545,7 +545,7 @@
       const parts = [];
       if (item.symbol) parts.push(item.symbol);
       if (item.wkn) parts.push(`WKN ${item.wkn}`);
-      else if (item.isin) parts.push(`ISIN ${item.isin}`);
+      if (item.isin) parts.push(`ISIN ${item.isin}`);
       return parts.join(" · ");
     }
 
@@ -709,9 +709,10 @@
       const idExtras = [item.wkn ? `WKN ${item.wkn}` : "", item.isin ? `ISIN ${item.isin}` : ""]
         .filter(Boolean)
         .join(" · ");
+      const priceText = Number.isFinite(Number(item.price_eur)) ? ` · Kurs: ${fmtEur(item.price_eur)}` : "";
 
       els.detailTitle.textContent = formatAssetTitleWithId(item);
-      els.detailSubtitle.textContent = `${categoryLabel}${idExtras ? " · " + idExtras : ""} · Stand: ${fmtDate(item.price_fetched_at)} · Status: ${item.action_status} (${item.position_text})`;
+      els.detailSubtitle.textContent = `${categoryLabel}${idExtras ? " · " + idExtras : ""}${priceText} · Stand: ${fmtDate(item.price_fetched_at)} · Status: ${item.action_status} (${item.position_text})`;
       els.detailThesis.textContent = [item.investment_thesis, formatAssetClassNote(item)].filter(Boolean).join(" — ");
 
       els.inputBuy.value = item.buy_target_eur ?? "";
@@ -793,11 +794,11 @@
       try {
         const hist = await getHistoryData(item.symbol);
         const fx = hist.currency === "EUR" ? 1 : hist.currency === "HKD" ? state.fx.usd_to_eur / 7.78 : state.fx.usd_to_eur;
-        const recent = (hist.series || []).slice(-30);
+        const recent = (hist.series || []).slice(-24);
         const labels = recent.map((pt) => pt.date);
         const values = recent.map((pt) => Number((pt.close * fx).toFixed(2)));
 
-        if (!values.length && Number.isFinite(Number(item.price_eur))) {
+        if (Number.isFinite(Number(item.price_eur))) {
           labels.push(fmtDate(item.price_fetched_at) || "Aktuell");
           values.push(Number(Number(item.price_eur).toFixed(2)));
         }
@@ -812,7 +813,7 @@
               borderColor: "#38bdf8",
               backgroundColor: "rgba(56,189,248,0.14)",
               borderWidth: 2,
-              pointRadius: 2,
+              pointRadius: 2.5,
               fill: true,
               tension: 0.15
             }]
@@ -820,7 +821,28 @@
           options: chartOpts("€")
         });
       } catch {
-        els.yearSliceHint.textContent = "Keine Kursdaten für diesen Modus verfügbar.";
+        if (Number.isFinite(Number(item.price_eur))) {
+          const val = Number(Number(item.price_eur).toFixed(2));
+          state.chart = new Chart(els.detailChart, {
+            type: "line",
+            data: {
+              labels: ["Vorher", fmtDate(item.price_fetched_at) || "Aktuell"],
+              datasets: [{
+                label: `${formatAssetTitleWithId(item)} (EUR)`,
+                data: [val, val],
+                borderColor: "#38bdf8",
+                backgroundColor: "rgba(56,189,248,0.14)",
+                borderWidth: 2,
+                pointRadius: 3,
+                fill: true,
+                tension: 0.15
+              }]
+            },
+            options: chartOpts("€")
+          });
+        } else {
+          els.yearSliceHint.textContent = "Keine Kursdaten für diesen Modus verfügbar.";
+        }
       }
     }
 
@@ -829,7 +851,7 @@
       if (state.yearChart) { state.yearChart.destroy(); state.yearChart = null; }
 
       if (state.range === "SNAPS") {
-        els.periodStrip.innerHTML = `<div class="period-chip"><div class="p-lbl">Modus</div><div class="p-val">15-Min-Kurswerte</div></div>`;
+        els.periodStrip.innerHTML = `<div class="period-chip"><div class="p-lbl">Aktueller Kurs</div><div class="p-val">${escapeHtml(fmtEur(item.price_eur))}</div></div>`;
         await renderSnapshotChart(item);
         return;
       }
