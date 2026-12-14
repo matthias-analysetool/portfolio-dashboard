@@ -277,7 +277,7 @@
       <div class="kpi-card">
         <div class="kpi-label">Im Kaufbereich (KAUFEN)</div>
         <div id="kpiBuy" class="kpi-value">–</div>
-        <div class="kpi-sub">Kurs ≤ Soll-Kaufkurs</div>
+        <div class="kpi-sub">Kurs &le; Soll-Kaufkurs</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">In der Spanne (HALTEN)</div>
@@ -287,7 +287,7 @@
       <div class="kpi-card">
         <div class="kpi-label">Über Verkaufsziel (VERKAUFEN)</div>
         <div id="kpiSell" class="kpi-value">–</div>
-        <div class="kpi-sub">Kurs ≥ Soll-Verkaufskurs</div>
+        <div class="kpi-sub">Kurs &ge; Soll-Verkaufskurs</div>
       </div>
     </section>
 
@@ -317,7 +317,7 @@
           <thead>
             <tr>
               <th>Status</th>
-              <th>Titel</th>
+              <th>Titel &amp; Kennung</th>
               <th>Kurs (EUR)</th>
               <th>Spanne (Kauf – Verkauf)</th>
               <th>Kurs-Einordnung</th>
@@ -526,6 +526,72 @@
       return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
     }
 
+    function formatCategoryLabel(category) {
+      const map = {
+        EIGENES_DEPOT: "Mein ETF",
+        SPARPLAN: "Sparplan",
+        EINZELAKTIE: "Einzelaktie",
+        THEMEN_ETF: "Themen-ETF",
+        KRYPTO: "Krypto"
+      };
+      return map[category] || category || "Asset";
+    }
+
+    function isEtfItem(item) {
+      return item?.category === "THEMEN_ETF" || item?.category === "EIGENES_DEPOT";
+    }
+
+    function formatAssetCode(item) {
+      const parts = [];
+      if (item.symbol) parts.push(item.symbol);
+      if (item.wkn) parts.push(`WKN ${item.wkn}`);
+      else if (item.isin) parts.push(`ISIN ${item.isin}`);
+      return parts.join(" · ");
+    }
+
+    function formatAssetTitleWithId(item) {
+      const code = formatAssetCode(item);
+      return code ? `${item.name} (${code})` : item.name;
+    }
+
+    function formatAssetClassNote(item) {
+      if (item.category === "THEMEN_ETF" || item.category === "EIGENES_DEPOT") {
+        return "ETF-Struktur: Bewertung über Kurskorridor, Spanne & Themen-/Indexfokus statt Einzelbilanz.";
+      }
+      if (item.category === "EINZELAKTIE") {
+        return "Einzelaktie: Bewertung über Kauf-/Verkaufsziel, 52-Wochen-Korridor, Bilanz & Risikoanalyse.";
+      }
+      if (item.category === "KRYPTO") {
+        return "Krypto-Position: Hohe Volatilität beachten, Fokus auf Kursziele und Spanne.";
+      }
+      return "";
+    }
+
+    function chartOpts(unit) {
+      return {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { labels: { color: "#cbd5e1", boxWidth: 14 } },
+          tooltip: {
+            callbacks: {
+              label: (ctx) => {
+                const val = ctx.parsed?.y;
+                if (val === null || val === undefined || !Number.isFinite(Number(val))) return `${ctx.dataset.label}: –`;
+                const formatted = Number(val).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                return `${ctx.dataset.label}: ${formatted} ${unit}`;
+              }
+            }
+          }
+        },
+        scales: {
+          x: { ticks: { color: "#94a3b8", maxTicksLimit: 10 }, grid: { color: "rgba(148,163,184,0.1)" } },
+          y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.12)" } }
+        }
+      };
+    }
+
     function showError(msg) {
       if (!msg) {
         els.errorBanner.textContent = "";
@@ -578,7 +644,7 @@
         if (state.catFilter !== "ALL" && item.category !== state.catFilter) return false;
         if (state.statusFilter !== "ALL" && item.action_status !== state.statusFilter) return false;
         if (state.search) {
-          const hay = `${item.name} ${item.symbol} ${item.wkn || ""} ${item.isin || ""}`.toLowerCase();
+          const hay = `${item.name} ${item.symbol} ${item.wkn || ""} ${item.isin || ""} ${item.category || ""}`.toLowerCase();
           if (!hay.includes(state.search.toLowerCase())) return false;
         }
         return true;
@@ -599,22 +665,30 @@
         const w52Text = item.week52_low_eur && item.week52_high_eur
           ? `${item.week52_low_eur.toFixed(2)} – ${item.week52_high_eur.toFixed(2)} €<div style="font-size:0.72rem;color:var(--muted)">Position: ${item.week52_pos_pct ?? "–"} %</div>`
           : "–";
-        const growthShort = item.report?.forecast_growth_text
-          ? escapeHtml(item.report.forecast_growth_text.slice(0, 34)) + (item.report.forecast_growth_text.length > 34 ? "…" : "")
-          : "–";
+
+        const etfMode = isEtfItem(item);
+        const growthRaw = etfMode
+          ? (item.report?.forecast_growth_text || `${formatCategoryLabel(item.category)} · Kurskorridor`)
+          : (item.report?.forecast_growth_text || "–");
+        const growthShort = escapeHtml(growthRaw.slice(0, 38)) + (growthRaw.length > 38 ? "…" : "");
+
         const riskShort = item.report?.risk_level
           ? `${escapeHtml(item.report.risk_level)}<div style="font-size:0.72rem;color:var(--muted)">Schwankung ${item.report.volatility_1y_pct ?? "–"} %</div>`
-          : "–";
+          : (etfMode ? `ETF<div style="font-size:0.72rem;color:var(--muted)">${escapeHtml(formatCategoryLabel(item.category))}</div>` : "–");
+
+        const subId = [item.symbol, item.wkn ? `WKN ${item.wkn}` : "", item.isin ? `ISIN ${item.isin}` : "", formatCategoryLabel(item.category)]
+          .filter(Boolean)
+          .join(" · ");
 
         return `
           <tr data-symbol="${escapeHtml(item.symbol)}" class="${item.symbol === state.selectedSymbol ? "selected-row" : ""}">
             <td><span class="status-pill status-${escapeHtml(item.action_status)}">${escapeHtml(item.action_status)}</span></td>
-            <td><strong>${escapeHtml(item.name)}</strong><div style="font-size:0.72rem;color:var(--muted)">${escapeHtml(item.symbol)} ${item.wkn ? "· WKN " + escapeHtml(item.wkn) : ""}</div></td>
+            <td><strong>${escapeHtml(item.name)}</strong><div style="font-size:0.72rem;color:var(--muted)">${escapeHtml(subId)}</div></td>
             <td>${fmtEur(item.price_eur)}${origHint}</td>
             <td>${fmtEur(item.buy_target_eur)} – ${fmtEur(item.sell_target_eur)}</td>
             <td style="white-space:normal;min-width:155px;font-size:0.8rem;">${escapeHtml(item.position_text)}</td>
             <td>${w52Text}</td>
-            <td style="white-space:normal;max-width:170px;font-size:0.8rem;">${growthShort}</td>
+            <td style="white-space:normal;max-width:180px;font-size:0.8rem;">${growthShort}</td>
             <td>${riskShort}</td>
           </tr>
         `;
@@ -631,14 +705,19 @@
       state.selectedSymbol = item.symbol;
       renderTable();
 
-      els.detailTitle.textContent = `${item.name} (${item.symbol})`;
-      els.detailSubtitle.textContent = `${item.isin || "Krypto"} · Stand: ${fmtDate(item.price_fetched_at)} · Status: ${item.action_status} (${item.position_text})`;
-      els.detailThesis.textContent = item.investment_thesis || "";
+      const categoryLabel = formatCategoryLabel(item.category);
+      const idExtras = [item.wkn ? `WKN ${item.wkn}` : "", item.isin ? `ISIN ${item.isin}` : ""]
+        .filter(Boolean)
+        .join(" · ");
+
+      els.detailTitle.textContent = formatAssetTitleWithId(item);
+      els.detailSubtitle.textContent = `${categoryLabel}${idExtras ? " · " + idExtras : ""} · Stand: ${fmtDate(item.price_fetched_at)} · Status: ${item.action_status} (${item.position_text})`;
+      els.detailThesis.textContent = [item.investment_thesis, formatAssetClassNote(item)].filter(Boolean).join(" — ");
 
       els.inputBuy.value = item.buy_target_eur ?? "";
       els.inputSell.value = item.sell_target_eur ?? "";
       els.inputNote.value = item.target_note || "";
-      els.syncFundBtn.style.display = item.quote_provider === "finnhub" ? "inline-block" : "none";
+      els.syncFundBtn.style.display = item.quote_provider === "finnhub" && !isEtfItem(item) ? "inline-block" : "none";
 
       renderReportAndRisk(item);
       renderAssetNews(item.symbol);
@@ -647,6 +726,14 @@
 
     function renderReportAndRisk(item) {
       const r = item.report;
+      if (!r && isEtfItem(item)) {
+        els.riskBadge.textContent = `ETF · ${formatCategoryLabel(item.category)}`;
+        els.riskDetailBox.innerHTML = `<strong>ETF-Einordnung (${escapeHtml(formatAssetTitleWithId(item))}):</strong> Für ETFs stehen Kurskorridor, Kauf-/Verkaufsspanne und Jahresscheiben im Vordergrund; einzelne Unternehmens-Bilanzkennzahlen sind nicht hinterlegt.`;
+        els.reportMetrics.innerHTML = "";
+        els.reportNotes.textContent = "";
+        return;
+      }
+
       if (!r) {
         els.riskBadge.textContent = "Risiko: –";
         els.riskDetailBox.textContent = "Keine detaillierte Risikoanalyse hinterlegt.";
@@ -662,16 +749,23 @@
         ? `${fmtEur(item.week52_low_eur)} – ${fmtEur(item.week52_high_eur)} (${item.week52_pos_pct ?? "–"} %)`
         : "–";
 
-      const tiles = [
-        ["52-Wochen-Korridor (Orientierung)", w52Str],
-        ["Wachstumsprognose", r.forecast_growth_text || "–"],
-        ["1J-Schwankung / Max. Verlust", `${r.volatility_1y_pct ?? "–"} % · Max. Verlust ${r.max_drawdown_pct ?? "–"} %`],
-        ["Berichtszeitraum & Umsatz", `${r.period || "–"} · ${r.revenue_text || "–"}`],
-        ["Op. Marge / Jahreswachstum", `${r.op_margin_pct ?? "–"} % · YoY ${r.revenue_yoy_pct ?? "–"} %`],
-        ["Freier Geldzufluss", r.fcf_text || "–"],
-        ["Bilanz / Verschuldung", r.balance_sheet_text || "–"],
-        ["KGV / Erwartetes KGV", `${r.pe_ratio ?? "–"} / ${r.forward_pe ?? "–"}`]
-      ];
+      const tiles = isEtfItem(item)
+        ? [
+            ["52-Wochen-Korridor (Orientierung)", w52Str],
+            ["Kategorie / Struktur", `${formatCategoryLabel(item.category)} · ${r.forecast_growth_text || "ETF"}`],
+            ["1J-Schwankung / Max. Verlust", `${r.volatility_1y_pct ?? "–"} % · Max. Verlust ${r.max_drawdown_pct ?? "–"} %`],
+            ["Berichtszeitraum & Basis", `${r.period || "–"} · ${r.revenue_text || "ETF-Daten"}`]
+          ]
+        : [
+            ["52-Wochen-Korridor (Orientierung)", w52Str],
+            ["Wachstumsprognose", r.forecast_growth_text || "–"],
+            ["1J-Schwankung / Max. Verlust", `${r.volatility_1y_pct ?? "–"} % · Max. Verlust ${r.max_drawdown_pct ?? "–"} %`],
+            ["Berichtszeitraum & Umsatz", `${r.period || "–"} · ${r.revenue_text || "–"}`],
+            ["Op. Marge / Jahreswachstum", `${r.op_margin_pct ?? "–"} % · YoY ${r.revenue_yoy_pct ?? "–"} %`],
+            ["Freier Geldzufluss", r.fcf_text || "–"],
+            ["Bilanz / Verschuldung", r.balance_sheet_text || "–"],
+            ["KGV / Erwartetes KGV", `${r.pe_ratio ?? "–"} / ${r.forward_pe ?? "–"}`]
+          ];
 
       els.reportMetrics.innerHTML = tiles.map(([lbl, val]) => `
         <div class="metric-tile">
@@ -695,6 +789,36 @@
       return json;
     }
 
+    async function renderSnapshotChart(item) {
+      try {
+        const res = await fetch(`${WORKER_BASE}/snapshots?symbol=${encodeURIComponent(item.symbol)}`);
+        const json = await res.json();
+        const snaps = json.snapshots || json.points || [];
+        const labels = snaps.map((s) => fmtDate(s.fetched_at || s.created_at || s.ts));
+        const values = snaps.map((s) => Number(s.price_eur ?? s.price ?? item.price_eur));
+
+        state.chart = new Chart(els.detailChart, {
+          type: "line",
+          data: {
+            labels,
+            datasets: [{
+              label: `${formatAssetTitleWithId(item)} (15-Min-Werte)`,
+              data: values,
+              borderColor: "#38bdf8",
+              backgroundColor: "rgba(56,189,248,0.14)",
+              borderWidth: 2,
+              pointRadius: 2,
+              fill: true,
+              tension: 0.15
+            }]
+          },
+          options: chartOpts("€")
+        });
+      } catch {
+        els.yearSliceHint.textContent = "Keine 15-Min-Snapshots verfügbar.";
+      }
+    }
+
     async function renderHistoryAndSlices(item) {
       if (state.chart) { state.chart.destroy(); state.chart = null; }
       if (state.yearChart) { state.yearChart.destroy(); state.yearChart = null; }
@@ -705,7 +829,7 @@
         return;
       }
 
-      els.yearSliceHint.textContent = `Lade Historie seit Beginn für ${item.name} …`;
+      els.yearSliceHint.textContent = `Lade Historie seit Beginn für ${formatAssetTitleWithId(item)} …`;
       try {
         const hist = await getHistoryData(item.symbol);
         const cmpHist = state.compareSymbol && state.compareSymbol !== item.symbol
@@ -714,7 +838,7 @@
 
         const p = hist.periods || {};
         els.periodStrip.innerHTML = [
-          ["Seit Beginn (" + hist.sinceDate + ")", fmtPct(p.maxPct)],
+          ["Seit Beginn (" + (hist.sinceDate || "–") + ")", fmtPct(p.maxPct)],
           ["5 Jahre", fmtPct(p.y5Pct)],
           ["3 Jahre", fmtPct(p.y3Pct)],
           ["1 Jahr", fmtPct(p.y1Pct)],
@@ -790,7 +914,7 @@
       const fx = hist.currency === "EUR" ? 1 : hist.currency === "HKD" ? state.fx.usd_to_eur / 7.78 : state.fx.usd_to_eur;
       const valuesEur = slice.map((pt) => Number((pt.close * fx).toFixed(2)));
       datasets.push({
-        label: `${item.symbol} (ca. EUR)`,
+        label: `${formatAssetTitleWithId(item)} (ca. EUR)`,
         data: valuesEur,
         borderColor: "#38bdf8",
         backgroundColor: "rgba(56,189,248,0.14)",
@@ -866,141 +990,54 @@
         return `
           <tr>
             <td><strong>${y.year}</strong></td>
-            <td>${y.start.toLocaleString("de-DE", { minimumFractionDigits: 2 })} ${escapeHtml(hist.currency)}</td>
-            <td>${y.end.toLocaleString("de-DE", { minimumFractionDigits: 2 })} ${escapeHtml(hist.currency)}</td>
-            <td><strong>${fmtPct(y.returnPct)}</strong></td>
-            <td>${y.low.toLocaleString("de-DE", { minimumFractionDigits: 2 })}</td>
-            <td>${y.high.toLocaleString("de-DE", { minimumFractionDigits: 2 })}</td>
+            <td>${Number(y.start).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${escapeHtml(hist.currency)}</td>
+            <td>${Number(y.end).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${escapeHtml(hist.currency)}</td>
+            <td>${fmtPct(y.returnPct)}</td>
+            <td>${Number(y.low).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${escapeHtml(hist.currency)}</td>
+            <td>${Number(y.high).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${escapeHtml(hist.currency)}</td>
             <td>${fmtPct(y.maxDrawdownPct)}</td>
-            <td>${cmpVal}</td>
+            <td>${escapeHtml(cmpVal)}</td>
           </tr>
         `;
       }).join("");
     }
 
-    async function renderSnapshotChart(item) {
-      try {
-        const res = await fetch(`${WORKER_BASE}/snapshots?symbol=${encodeURIComponent(item.symbol)}&limit=60`);
-        const json = await res.json();
-        const rows = (json.data || []).reverse();
-        const fx = item.latest_currency === "EUR" ? 1 : item.latest_currency === "HKD" ? state.fx.usd_to_eur / 7.78 : state.fx.usd_to_eur;
-
-        const labels = rows.map((r) => fmtDate(r.fetched_at));
-        const valuesEur = rows.map((r) => Number((Number(r.price) * fx).toFixed(2)));
-
-        state.chart = new Chart(els.detailChart, {
-          type: "line",
-          data: {
-            labels,
-            datasets: [
-              {
-                label: `${item.symbol} 15-Min-Kurswerte (EUR)`,
-                data: valuesEur,
-                borderColor: "#38bdf8",
-                backgroundColor: "rgba(56,189,248,0.14)",
-                borderWidth: 2,
-                fill: true,
-                tension: 0.2
-              }
-            ]
-          },
-          options: chartOpts("€")
-        });
-      } catch (_) {}
-    }
-
-    function chartOpts(unit) {
-      return {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: "index", intersect: false },
-        plugins: { legend: { labels: { color: "#e2e8f0" } } },
-        scales: {
-          x: { ticks: { color: "#94a3b8", maxTicksLimit: 8 }, grid: { color: "rgba(148,163,184,0.12)" } },
-          y: {
-            ticks: { color: "#94a3b8", callback: (v) => `${v} ${unit}` },
-            grid: { color: "rgba(148,163,184,0.12)" }
-          }
-        }
-      };
+    function renderNewsList(container, list) {
+      if (!list || !list.length) {
+        container.innerHTML = `<div class="news-item"><span style="color:var(--muted);font-size:0.82rem;">Keine Meldungen vorhanden.</span></div>`;
+        return;
+      }
+      container.innerHTML = list.map((n) => `
+        <div class="news-item">
+          <a href="${escapeHtml(n.url || "#")}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.headline || n.title || "Meldung")}</a>
+          <div class="news-meta">
+            <span>${escapeHtml(n.symbol || "")}</span>
+            <span>${escapeHtml(n.source || "")}</span>
+            <span>${fmtDate(n.published_at || n.datetime)}</span>
+          </div>
+        </div>
+      `).join("");
     }
 
     function renderAssetNews(symbol) {
-      const list = state.news.filter((n) => n.symbol === symbol).slice(0, 6);
-      els.assetNewsList.innerHTML = list.length
-        ? list.map(newsHtml).join("")
-        : `<div class="subline">Noch keine Meldungen gespeichert – oben auf „Nachrichten laden“ klicken.</div>`;
+      const filtered = (state.news || []).filter((n) => n.symbol === symbol).slice(0, 6);
+      renderNewsList(els.assetNewsList, filtered);
     }
 
     function renderGlobalNews() {
-      const list = state.news.slice(0, 15);
-      els.globalNewsList.innerHTML = list.length
-        ? list.map(newsHtml).join("")
-        : `<div class="subline">Noch keine Meldungen im Archiv.</div>`;
+      renderNewsList(els.globalNewsList, (state.news || []).slice(0, 20));
     }
-
-    function newsHtml(n) {
-      const safeUrl = n.url && /^https?:\/\//i.test(n.url) ? escapeHtml(n.url) : "#";
-      return `
-        <div class="news-item">
-          <a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.headline)}</a>
-          <div class="news-meta">
-            <span class="status-pill">${escapeHtml(n.sentiment)}</span>
-            <strong>${escapeHtml(n.symbol)}</strong>
-            <span>${escapeHtml(n.source || "Nachrichten")}</span>
-            <span>${fmtDate(n.published_at)}</span>
-          </div>
-        </div>
-      `;
-    }
-
-    for (const btn of els.catFilters.querySelectorAll("button")) {
-      btn.addEventListener("click", () => {
-        for (const b of els.catFilters.querySelectorAll("button")) b.classList.remove("active");
-        btn.classList.add("active");
-        state.catFilter = btn.dataset.cat;
-        renderTable();
-      });
-    }
-
-    for (const btn of els.rangeButtons.querySelectorAll("button")) {
-      btn.addEventListener("click", () => {
-        for (const b of els.rangeButtons.querySelectorAll("button")) b.classList.remove("active");
-        btn.classList.add("active");
-        state.range = btn.dataset.range;
-        const item = state.items.find((i) => i.symbol === state.selectedSymbol);
-        if (item) renderHistoryAndSlices(item);
-      });
-    }
-
-    els.compareSelect.addEventListener("change", (e) => {
-      state.compareSymbol = e.target.value;
-      const item = state.items.find((i) => i.symbol === state.selectedSymbol);
-      if (item) renderHistoryAndSlices(item);
-    });
-
-    els.statusFilter.addEventListener("change", (e) => {
-      state.statusFilter = e.target.value;
-      renderTable();
-    });
-
-    els.searchInput.addEventListener("input", (e) => {
-      state.search = e.target.value.trim();
-      renderTable();
-    });
 
     els.reloadBtn.addEventListener("click", loadDashboard);
 
     els.syncQuotesBtn.addEventListener("click", async () => {
       els.syncQuotesBtn.disabled = true;
-      els.statusLine.textContent = "Aktualisiere Kurse …";
       try {
-        await fetch(`${WORKER_BASE}/sync-quotes?batch=0&limit=8`);
-        await fetch(`${WORKER_BASE}/sync-quotes?batch=1&limit=8`);
-        await fetch(`${WORKER_BASE}/sync-quotes?batch=2&limit=8`);
+        await fetch(`${WORKER_BASE}/sync-quotes`, { method: "POST" });
+        state.historyCache.clear();
         await loadDashboard();
       } catch (err) {
-        showError(`Kurse konnten nicht aktualisiert werden: ${err.message}`);
+        showError(`Kurs-Update fehlgeschlagen: ${err.message}`);
       } finally {
         els.syncQuotesBtn.disabled = false;
       }
@@ -1008,34 +1045,23 @@
 
     els.syncNewsBtn.addEventListener("click", async () => {
       els.syncNewsBtn.disabled = true;
-      els.statusLine.textContent = `Lade Nachrichten für ${state.selectedSymbol} …`;
       try {
-        await fetch(`${WORKER_BASE}/sync-news?symbol=${encodeURIComponent(state.selectedSymbol)}`);
+        await fetch(`${WORKER_BASE}/sync-news`, { method: "POST" });
         await loadDashboard();
       } catch (err) {
-        showError(`Nachrichten-Abruf fehlgeschlagen: ${err.message}`);
+        showError(`Nachrichten-Update fehlgeschlagen: ${err.message}`);
       } finally {
         els.syncNewsBtn.disabled = false;
       }
     });
 
-    els.syncFundBtn.addEventListener("click", async () => {
-      els.syncFundBtn.disabled = true;
-      els.statusLine.textContent = `Aktualisiere Kennzahlen für ${state.selectedSymbol} …`;
-      try {
-        await fetch(`${WORKER_BASE}/sync-fundamentals?symbol=${encodeURIComponent(state.selectedSymbol)}`);
-        await loadDashboard();
-      } catch (err) {
-        showError(`Kennzahlen-Update fehlgeschlagen: ${err.message}`);
-      } finally {
-        els.syncFundBtn.disabled = false;
-      }
-    });
-
     els.fetchSingleBtn.addEventListener("click", async () => {
+      const item = state.items.find((i) => i.symbol === state.selectedSymbol);
+      if (!item) return;
       els.fetchSingleBtn.disabled = true;
       try {
-        await fetch(`${WORKER_BASE}/fetch-quote?symbol=${encodeURIComponent(state.selectedSymbol)}`);
+        await fetch(`${WORKER_BASE}/sync-quotes?symbol=${encodeURIComponent(item.symbol)}`, { method: "POST" });
+        state.historyCache.delete(item.symbol);
         await loadDashboard();
       } catch (err) {
         showError(`Einzelkurs fehlgeschlagen: ${err.message}`);
@@ -1044,25 +1070,75 @@
       }
     });
 
+    els.syncFundBtn.addEventListener("click", async () => {
+      const item = state.items.find((i) => i.symbol === state.selectedSymbol);
+      if (!item) return;
+      els.syncFundBtn.disabled = true;
+      try {
+        await fetch(`${WORKER_BASE}/sync-fundamentals?symbol=${encodeURIComponent(item.symbol)}`, { method: "POST" });
+        await loadDashboard();
+      } catch (err) {
+        showError(`Kennzahlen-Update fehlgeschlagen: ${err.message}`);
+      } finally {
+        els.syncFundBtn.disabled = false;
+      }
+    });
+
+    els.catFilters.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-cat]");
+      if (!btn) return;
+      state.catFilter = btn.dataset.cat;
+      for (const b of els.catFilters.querySelectorAll("button")) {
+        b.classList.toggle("active", b === btn);
+      }
+      renderTable();
+    });
+
+    els.statusFilter.addEventListener("change", () => {
+      state.statusFilter = els.statusFilter.value;
+      renderTable();
+    });
+
+    els.searchInput.addEventListener("input", () => {
+      state.search = els.searchInput.value.trim();
+      renderTable();
+    });
+
+    els.rangeButtons.addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-range]");
+      if (!btn) return;
+      state.range = btn.dataset.range;
+      for (const b of els.rangeButtons.querySelectorAll("button")) {
+        b.classList.toggle("active", b === btn);
+      }
+      const item = state.items.find((i) => i.symbol === state.selectedSymbol);
+      if (item) await renderHistoryAndSlices(item);
+    });
+
+    els.compareSelect.addEventListener("change", async () => {
+      state.compareSymbol = els.compareSelect.value;
+      const item = state.items.find((i) => i.symbol === state.selectedSymbol);
+      if (item) await renderHistoryAndSlices(item);
+    });
+
     els.targetForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      showError("");
+      const item = state.items.find((i) => i.symbol === state.selectedSymbol);
+      if (!item) return;
       try {
-        const headers = { "Content-Type": "application/json" };
-        if (els.inputPin.value.trim()) headers["X-Admin-Pin"] = els.inputPin.value.trim();
-
         const res = await fetch(`${WORKER_BASE}/targets`, {
           method: "POST",
-          headers,
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            symbol: state.selectedSymbol,
-            buy_target_eur: els.inputBuy.value,
-            sell_target_eur: els.inputSell.value,
-            target_note: els.inputNote.value
+            symbol: item.symbol,
+            buy_target_eur: els.inputBuy.value ? Number(els.inputBuy.value) : null,
+            sell_target_eur: els.inputSell.value ? Number(els.inputSell.value) : null,
+            target_note: els.inputNote.value,
+            pin: els.inputPin.value || undefined
           })
         });
-        const json = await res.json();
-        if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
         await loadDashboard();
       } catch (err) {
         showError(`Speichern fehlgeschlagen: ${err.message}`);
