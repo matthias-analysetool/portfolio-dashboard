@@ -792,13 +792,26 @@
 
     async function renderSnapshotChart(item) {
       try {
-        const hist = await getHistoryData(item.symbol);
-        const fx = hist.currency === "EUR" ? 1 : hist.currency === "HKD" ? state.fx.usd_to_eur / 7.78 : state.fx.usd_to_eur;
-        const recent = (hist.series || []).slice(-24);
-        const labels = recent.map((pt) => pt.date);
-        const values = recent.map((pt) => Number((pt.close * fx).toFixed(2)));
+        const res = await fetch(`${WORKER_BASE}/snapshots?symbol=${encodeURIComponent(item.symbol)}&limit=60`);
+        const json = await res.json();
+        const rows = Array.isArray(json.data) ? [...json.data].reverse() : [];
 
-        if (Number.isFinite(Number(item.price_eur))) {
+        const usdToEur = Number(state.fx?.usd_to_eur) || 0.92;
+        const hkdToEur = usdToEur / 7.78;
+
+        const labels = [];
+        const values = [];
+
+        for (const s of rows) {
+          const p = Number(s.price);
+          if (!Number.isFinite(p) || p <= 0) continue;
+          const cur = String(s.currency || item.currency || "USD").toUpperCase();
+          const fx = cur === "EUR" ? 1 : cur === "HKD" ? hkdToEur : usdToEur;
+          labels.push(fmtDate(s.fetched_at));
+          values.push(Number((p * fx).toFixed(2)));
+        }
+
+        if (!values.length && Number.isFinite(Number(item.price_eur))) {
           labels.push(fmtDate(item.price_fetched_at) || "Aktuell");
           values.push(Number(Number(item.price_eur).toFixed(2)));
         }
@@ -808,7 +821,7 @@
           data: {
             labels,
             datasets: [{
-              label: `${formatAssetTitleWithId(item)} (EUR)`,
+              label: `${formatAssetTitleWithId(item)} (15-Min-Werte in EUR)`,
               data: values,
               borderColor: "#38bdf8",
               backgroundColor: "rgba(56,189,248,0.14)",
@@ -821,28 +834,7 @@
           options: chartOpts("€")
         });
       } catch {
-        if (Number.isFinite(Number(item.price_eur))) {
-          const val = Number(Number(item.price_eur).toFixed(2));
-          state.chart = new Chart(els.detailChart, {
-            type: "line",
-            data: {
-              labels: ["Vorher", fmtDate(item.price_fetched_at) || "Aktuell"],
-              datasets: [{
-                label: `${formatAssetTitleWithId(item)} (EUR)`,
-                data: [val, val],
-                borderColor: "#38bdf8",
-                backgroundColor: "rgba(56,189,248,0.14)",
-                borderWidth: 2,
-                pointRadius: 3,
-                fill: true,
-                tension: 0.15
-              }]
-            },
-            options: chartOpts("€")
-          });
-        } else {
-          els.yearSliceHint.textContent = "Keine Kursdaten für diesen Modus verfügbar.";
-        }
+        els.yearSliceHint.textContent = "Keine 15-Min-Snapshots verfügbar.";
       }
     }
 
