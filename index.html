@@ -791,18 +791,23 @@
 
     async function renderSnapshotChart(item) {
       try {
-        const res = await fetch(`${WORKER_BASE}/snapshots?symbol=${encodeURIComponent(item.symbol)}`);
-        const json = await res.json();
-        const snaps = json.snapshots || json.points || [];
-        const labels = snaps.map((s) => fmtDate(s.fetched_at || s.created_at || s.ts));
-        const values = snaps.map((s) => Number(s.price_eur ?? s.price ?? item.price_eur));
+        const hist = await getHistoryData(item.symbol);
+        const fx = hist.currency === "EUR" ? 1 : hist.currency === "HKD" ? state.fx.usd_to_eur / 7.78 : state.fx.usd_to_eur;
+        const recent = (hist.series || []).slice(-30);
+        const labels = recent.map((pt) => pt.date);
+        const values = recent.map((pt) => Number((pt.close * fx).toFixed(2)));
+
+        if (!values.length && Number.isFinite(Number(item.price_eur))) {
+          labels.push(fmtDate(item.price_fetched_at) || "Aktuell");
+          values.push(Number(Number(item.price_eur).toFixed(2)));
+        }
 
         state.chart = new Chart(els.detailChart, {
           type: "line",
           data: {
             labels,
             datasets: [{
-              label: `${formatAssetTitleWithId(item)} (15-Min-Werte)`,
+              label: `${formatAssetTitleWithId(item)} (EUR)`,
               data: values,
               borderColor: "#38bdf8",
               backgroundColor: "rgba(56,189,248,0.14)",
@@ -815,7 +820,7 @@
           options: chartOpts("€")
         });
       } catch {
-        els.yearSliceHint.textContent = "Keine 15-Min-Snapshots verfügbar.";
+        els.yearSliceHint.textContent = "Keine Kursdaten für diesen Modus verfügbar.";
       }
     }
 
@@ -854,7 +859,7 @@
         renderYearSlices(hist, cmpHist);
       } catch (err) {
         els.periodStrip.innerHTML = "";
-        els.yearSliceHint.textContent = `Historie nicht verfügbar (${err.message}). Zeige 15-Min-Kurswerte.`;
+        els.yearSliceHint.textContent = `Historie nicht verfügbar (${err.message}). Zeige aktuelle Kursdaten.`;
         await renderSnapshotChart(item);
       }
     }
