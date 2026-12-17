@@ -343,6 +343,13 @@
           </div>
         </div>
 
+        <div id="dualQuoteBox" style="margin:8px 0;padding:10px 12px;background:#1a2540;border:1px solid #2a3a5c;border-radius:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;font-size:0.84rem;">
+          <div><div style="color:#94a3b8;font-size:0.72rem;">US-Heimatkurs (umger.)</div><strong id="dqUs">–</strong></div>
+          <div><div style="color:#94a3b8;font-size:0.72rem;">DE-Handelsplatz (EUR)</div><strong id="dqEu">–</strong></div>
+          <div><div style="color:#94a3b8;font-size:0.72rem;">Abweichung / Spread</div><strong id="dqSpread">–</strong></div>
+          <div><div style="color:#94a3b8;font-size:0.72rem;">Handelszeit</div><span id="dqSession">–</span></div>
+        </div>
+
         <div class="filters" style="margin: 8px 0;">
           <div class="pill-group" id="rangeButtons">
             <button type="button" class="active" data-range="MAX">Seit Beginn</button>
@@ -433,6 +440,33 @@
             </tr>
           </thead>
           <tbody id="yearTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="filters">
+        <div>
+          <h2 style="margin:0;font-size:1.05rem;">Wachstumsstrategie: Börsennotierte Disruptoren (Frühindikatoren)</h2>
+          <div class="subline">Chancen-/risikoorientierte Pioniere sortiert nach gewichtetem Frühindikator-Score (0–100)</div>
+        </div>
+        <button id="reloadDisruptorsBtn" type="button">Disruptoren laden</button>
+      </div>
+      <div class="table-wrap" style="margin-top:10px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Score</th>
+              <th>Unternehmen &amp; Kennung</th>
+              <th>Sektor</th>
+              <th>Auftragsbestand / Pipeline</th>
+              <th>Liquidität</th>
+              <th>Nachweise / Katalysatoren</th>
+              <th>Insider-Signal</th>
+              <th>Hauptrisiko</th>
+            </tr>
+          </thead>
+          <tbody id="disruptorsBody"></tbody>
         </table>
       </div>
     </section>
@@ -720,6 +754,7 @@
       els.inputNote.value = item.target_note || "";
       els.syncFundBtn.style.display = item.quote_provider === "finnhub" && !isEtfItem(item) ? "inline-block" : "none";
 
+      loadDualQuote(item.symbol);
       renderReportAndRisk(item);
       renderAssetNews(item.symbol);
       await renderHistoryAndSlices(item);
@@ -1047,6 +1082,68 @@
       renderNewsList(els.globalNewsList, (state.news || []).slice(0, 20));
     }
 
+    async function loadDualQuote(symbol) {
+      const setTxt = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+      setTxt("dqUs", "Lade …");
+      setTxt("dqEu", "–");
+      setTxt("dqSpread", "–");
+      setTxt("dqSession", "–");
+
+      try {
+        const res = await fetch(`${WORKER_BASE}/dual-quote?symbol=${encodeURIComponent(symbol)}`);
+        const d = await res.json();
+        if (!res.ok || !d.ok) throw new Error(d.error || "Kein Dual-Kurs");
+
+        setTxt("dqUs", d.usQuote ? `${fmtEur(d.usQuote.price_eur)} (${d.usQuote.price.toFixed(2)} ${d.usQuote.currency})` : "–");
+        setTxt("dqEu", d.euQuote ? `${fmtEur(d.euQuote.price)} (${d.euQuote.symbol})` : "Kein DE-Kürzel hinterlegt");
+        setTxt(
+          "dqSpread",
+          d.deviation?.diff_eur !== null && d.deviation?.diff_eur !== undefined
+            ? `${d.deviation.diff_eur > 0 ? "+" : ""}${d.deviation.diff_eur.toFixed(2)} € (${d.deviation.spread_pct > 0 ? "+" : ""}${d.deviation.spread_pct}%)`
+            : "–"
+        );
+        setTxt("dqSession", d.sessionHint || "–");
+      } catch {
+        setTxt("dqUs", "Fehler");
+      }
+    }
+
+    async function loadDisruptors() {
+      const tbody = document.getElementById("disruptorsBody");
+      if (!tbody) return;
+      tbody.innerHTML = `<tr><td colspan="8">Lade Disruptoren …</td></tr>`;
+      try {
+        const res = await fetch(`${WORKER_BASE}/disruptors`);
+        const json = await res.json();
+        const rows = json.items || [];
+        if (!rows.length) {
+          tbody.innerHTML = `<tr><td colspan="8">Noch keine Disruptoren in Supabase hinterlegt.</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = rows.map((r) => {
+          const a = r.asset || {};
+          const idStr = [r.symbol, a.wkn ? `WKN ${a.wkn}` : "", a.isin ? `ISIN ${a.isin}` : ""].filter(Boolean).join(" · ");
+          return `
+            <tr>
+              <td><strong>${r.early_indicator_score ?? "–"}/100</strong></td>
+              <td><strong>${escapeHtml(a.name || r.symbol)}</strong><div style="font-size:0.72rem;color:var(--muted)">${escapeHtml(idStr)}</div></td>
+              <td>${escapeHtml(r.sector_theme || "–")}</td>
+              <td style="white-space:normal;min-width:160px;">${escapeHtml(r.backlog_text || "–")}</td>
+              <td>${escapeHtml(r.cash_text || "–")}</td>
+              <td style="white-space:normal;min-width:190px;">${escapeHtml(r.catalyst_evidence || "–")}</td>
+              <td>${escapeHtml(r.insider_signal || "–")}</td>
+              <td style="white-space:normal;min-width:150px;">${escapeHtml(r.risk_flag || "–")}</td>
+            </tr>
+          `;
+        }).join("");
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="8">Fehler: ${escapeHtml(err.message)}</td></tr>`;
+      }
+    }
+
     els.reloadBtn.addEventListener("click", loadDashboard);
 
     els.syncQuotesBtn.addEventListener("click", async () => {
@@ -1164,7 +1261,9 @@
       }
     });
 
+    document.getElementById("reloadDisruptorsBtn")?.addEventListener("click", loadDisruptors);
     loadDashboard();
+    loadDisruptors();
   </script>
 </body>
 </html>
