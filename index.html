@@ -7,7 +7,7 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1120'/%3E%3Cpath d='M12 44l14-13 9 7 17-19' fill='none' stroke='%2322c55e' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M38 19h14v14' fill='none' stroke='%2322c55e' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1120'/%3E%3Cpath d='M12 44l14-13 9 7 17-19' fill='none' stroke='%2322c55e' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M38 19h14v14' fill='none' stroke='%2322c55e' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <title>Portfolio Analyse-Dashboard | News-Reiter &amp; Fix-Drawer</title>
+  <title>Portfolio Analyse-Dashboard | Klappbarer Drawer</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -21,9 +21,6 @@
       --accent-soft: rgba(56, 189, 248, 0.14);
       --indigo: #818cf8;
       --warn: #f59e0b;
-      --up: #22c55e;
-      --down: #ef4444;
-      --flat: #eab308;
       --radius: 12px;
     }
 
@@ -83,41 +80,6 @@
     }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    .news-drawer-panel {
-      display: none;
-      border-color: var(--accent);
-      background: var(--surface);
-    }
-    .news-drawer-panel.open { display: block; }
-    .news-full-list {
-      display: grid;
-      gap: 10px;
-      max-height: 62vh;
-      overflow-y: auto;
-      margin-top: 10px;
-      padding-right: 4px;
-    }
-    .news-full-card {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 13px;
-    }
-    .news-full-card a {
-      color: var(--text);
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 0.92rem;
-      display: block;
-    }
-    .news-full-card a:hover { color: var(--accent); text-decoration: underline; }
-    .news-summary {
-      margin: 6px 0 0;
-      font-size: 0.83rem;
-      color: #cbd5e1;
-      white-space: normal;
-    }
-
     .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     @media (min-width: 780px) {
       .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -127,20 +89,8 @@
     .kpi-value { font-size: 1.2rem; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
     .kpi-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
 
-    .filters {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .pill-group {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding-bottom: 2px;
-      scrollbar-width: thin;
-    }
+    .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .pill-group { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
 
     .status-pill {
       display: inline-block;
@@ -158,26 +108,16 @@
     .status-RISIKO { border-color: var(--warn); background: rgba(245, 158, 11, 0.16); color: #fde68a; }
     .status-GEKIPPT { border-color: #34d399; background: rgba(52, 211, 153, 0.16); color: #a7f3d0; }
 
-    .trend-cell {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      white-space: normal;
-      min-width: 175px;
-    }
-    .sparkline {
-      width: 58px;
-      height: 22px;
-      flex: 0 0 auto;
-      display: block;
-    }
+    .trend-cell { display: flex; align-items: center; gap: 8px; white-space: normal; min-width: 175px; }
+    .sparkline { width: 58px; height: 22px; flex: 0 0 auto; display: block; }
 
     .matrix-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 10px; }
     .matrix-layout.expanded {
-      grid-template-columns: minmax(0, 1.2fr) minmax(350px, 1fr);
+      grid-template-columns: minmax(0, 1.18fr) minmax(360px, 1fr);
       align-items: start;
     }
 
+    /* Ein gemeinsamer, fixierter Klapp-Drawer für Analyse UND Newsfeed */
     .expand-drawer {
       background: var(--surface-2);
       border: 1px solid var(--accent);
@@ -196,25 +136,48 @@
       }
     }
     @media (max-width: 1040px) {
-      .matrix-layout.expanded { grid-template-columns: minmax(0, 1fr); padding-bottom: 44vh; }
+      .matrix-layout.expanded { grid-template-columns: minmax(0, 1fr); padding-bottom: 46vh; }
       .matrix-layout.expanded .expand-drawer {
         position: fixed;
         left: 10px;
         right: 10px;
         bottom: 10px;
         z-index: 40;
-        max-height: 44vh;
+        max-height: 46vh;
         overflow-y: auto;
-        box-shadow: 0 -10px 30px rgba(2, 6, 23, 0.7);
+        box-shadow: 0 -10px 30px rgba(2, 6, 23, 0.72);
       }
     }
 
+    .drawer-tabs { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
     .drawer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
     .drawer-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
     .drawer-tile .lbl { font-size: 0.69rem; color: var(--muted); text-transform: uppercase; }
     .drawer-tile .val { font-size: 0.85rem; font-weight: 600; margin-top: 2px; }
 
-    .plus-btn { width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; border-radius: 7px; }
+    .drawer-news-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+    .drawer-news-card a { color: var(--text); text-decoration: none; font-weight: 600; font-size: 0.89rem; display: block; }
+    .drawer-news-card a:hover { color: var(--accent); text-decoration: underline; }
+    .news-summary { margin: 5px 0 0; font-size: 0.81rem; color: #cbd5e1; white-space: normal; }
+
+    .plus-btn, .mini-btn {
+      height: 30px;
+      padding: 0 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      border-radius: 7px;
+      font-size: 0.76rem;
+    }
+    .plus-btn { width: 30px; padding: 0; }
+    .action-group { display: inline-flex; gap: 4px; }
+
     .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
     table { width: 100%; border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
     th, td { padding: 9px 7px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
@@ -257,7 +220,6 @@
       </div>
       <div class="btn-row">
         <button id="syncAllBtn" class="primary" type="button">Alles aktualisieren</button>
-        <button id="toggleNewsTabBtn" type="button" aria-expanded="false">News-Reiter (<span id="newsTabCount">0</span>)</button>
         <details style="position:relative;">
           <summary style="cursor:pointer;padding:8px 11px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;font-size:0.84rem;list-style:none;">Fallback</summary>
           <div class="panel" style="position:absolute;right:0;top:110%;z-index:45;min-width:205px;display:grid;gap:6px;">
@@ -269,23 +231,6 @@
         </details>
       </div>
     </header>
-
-    <section id="newsDrawerPanel" class="panel news-drawer-panel" aria-label="Newsfeeds in voller Länge">
-      <div class="filters">
-        <div>
-          <h2 style="margin:0;font-size:1rem;">Newsfeeds (volle Länge)</h2>
-          <div id="newsDrawerSub" class="subline">Direkt oben aufklappbar – ohne ans Ende zu scrollen</div>
-        </div>
-        <div class="btn-row">
-          <select id="newsScopeSelect" aria-label="News-Filter">
-            <option value="SELECTED">Nur gewählter Titel</option>
-            <option value="ALL">Alle Titel (Gesamt-Feed)</option>
-          </select>
-          <button id="closeNewsTabBtn" type="button">Schließen</button>
-        </div>
-      </div>
-      <div id="fullNewsList" class="news-full-list"></div>
-    </section>
 
     <div id="errorBanner" class="alert-banner" role="alert"></div>
 
@@ -338,7 +283,7 @@
           <table>
             <thead>
               <tr>
-                <th>+</th>
+                <th>Aufklappen</th>
                 <th>Alarm</th>
                 <th>Status</th>
                 <th>Titel &amp; Kennung</th>
@@ -352,17 +297,31 @@
           </table>
         </div>
 
+        <!-- Ein gemeinsamer, fixierter Klapp-Drawer für Analyse UND Newsfeed -->
         <aside id="rowExpandDrawer" class="expand-drawer" aria-live="polite">
           <div class="filters">
             <div>
-              <strong id="drawerTitle">Detail-Ausklappfeld</strong>
+              <strong id="drawerTitle">Einzelaktie</strong>
               <div id="drawerSub" class="subline">Bleibt beim Scrollen auf derselben Ebene</div>
             </div>
             <button id="closeDrawerBtn" type="button">− Zuklappen</button>
           </div>
-          <div id="drawerContent" class="drawer-grid"></div>
-          <div id="drawerThesis" class="risk-box" style="margin-top:10px;"></div>
-          <div id="drawerNews" class="news-list" style="margin-top:10px;"></div>
+
+          <div class="drawer-tabs">
+            <button id="tabAnalysisBtn" class="active" type="button">Analyse</button>
+            <button id="tabNewsBtn" type="button">Newsfeed (<span id="drawerNewsCount">0</span>)</button>
+            <select id="drawerNewsScope" aria-label="News-Bereich im Drawer" style="margin-left:auto;min-height:32px;padding:4px 8px;font-size:0.78rem;">
+              <option value="SYMBOL">Nur Titel</option>
+              <option value="ALL">Alle Titel</option>
+            </select>
+          </div>
+
+          <div id="drawerAnalysisView">
+            <div id="drawerContent" class="drawer-grid"></div>
+            <div id="drawerThesis" class="risk-box" style="margin-top:10px;"></div>
+          </div>
+
+          <div id="drawerNewsView" class="news-list" style="display:none;"></div>
         </aside>
       </div>
     </section>
@@ -382,21 +341,6 @@
           <div><div style="color:#94a3b8;font-size:0.72rem;">DE-Handelsplatz (EUR)</div><strong id="dqEu">–</strong></div>
           <div><div style="color:#94a3b8;font-size:0.72rem;">Abweichung / Spread</div><strong id="dqSpread">–</strong></div>
           <div><div style="color:#94a3b8;font-size:0.72rem;">Handelszeit</div><span id="dqSession">–</span></div>
-        </div>
-
-        <div class="filters" style="margin: 8px 0;">
-          <div class="pill-group" id="rangeButtons">
-            <button type="button" class="active" data-range="MAX">Seit Beginn</button>
-            <button type="button" data-range="5Y">5 Jahre</button>
-            <button type="button" data-range="3Y">3 Jahre</button>
-            <button type="button" data-range="1Y">1 Jahr</button>
-            <button type="button" data-range="SNAPS">15-Min-Kurswerte</button>
-          </div>
-          <select id="compareSelect" aria-label="Vergleichstitel">
-            <option value="">Vergleich: Kein Vergleich</option>
-            <option value="XAIX.DE">Vergleich mit A2N6LC (KI-ETF)</option>
-            <option value="VWCE.DE">Vergleich mit VWCE (Welt-ETF)</option>
-          </select>
         </div>
 
         <div id="periodStrip" class="period-strip"></div>
@@ -494,8 +438,8 @@
       search: "",
       selectedSymbol: "XAIX.DE",
       expandedSymbol: null,
-      newsTabOpen: false,
-      newsScope: "SELECTED",
+      drawerMode: "analysis", // "analysis" | "news"
+      drawerNewsScope: "SYMBOL", // "SYMBOL" | "ALL"
       historyCache: new Map(),
       chart: null,
       yearChart: null
@@ -505,13 +449,6 @@
       statusLine: document.getElementById("statusLine"),
       errorBanner: document.getElementById("errorBanner"),
       syncAllBtn: document.getElementById("syncAllBtn"),
-      toggleNewsTabBtn: document.getElementById("toggleNewsTabBtn"),
-      newsTabCount: document.getElementById("newsTabCount"),
-      newsDrawerPanel: document.getElementById("newsDrawerPanel"),
-      newsDrawerSub: document.getElementById("newsDrawerSub"),
-      newsScopeSelect: document.getElementById("newsScopeSelect"),
-      closeNewsTabBtn: document.getElementById("closeNewsTabBtn"),
-      fullNewsList: document.getElementById("fullNewsList"),
       reloadBtn: document.getElementById("reloadBtn"),
       syncQuotesBtn: document.getElementById("syncQuotesBtn"),
       syncNewsBtn: document.getElementById("syncNewsBtn"),
@@ -527,11 +464,16 @@
       matrixLayout: document.getElementById("matrixLayout"),
       rowExpandDrawer: document.getElementById("rowExpandDrawer"),
       closeDrawerBtn: document.getElementById("closeDrawerBtn"),
+      tabAnalysisBtn: document.getElementById("tabAnalysisBtn"),
+      tabNewsBtn: document.getElementById("tabNewsBtn"),
+      drawerNewsCount: document.getElementById("drawerNewsCount"),
+      drawerNewsScope: document.getElementById("drawerNewsScope"),
+      drawerAnalysisView: document.getElementById("drawerAnalysisView"),
+      drawerNewsView: document.getElementById("drawerNewsView"),
       drawerTitle: document.getElementById("drawerTitle"),
       drawerSub: document.getElementById("drawerSub"),
       drawerContent: document.getElementById("drawerContent"),
       drawerThesis: document.getElementById("drawerThesis"),
-      drawerNews: document.getElementById("drawerNews"),
       assetTableBody: document.getElementById("assetTableBody"),
       detailTitle: document.getElementById("detailTitle"),
       detailSubtitle: document.getElementById("detailSubtitle"),
@@ -693,47 +635,27 @@
       return { trend, direction, sparkline: buildSparklineSvg(direction), recommendation, newsTag, scoreTag, news, changed, signature };
     }
 
-    function renderNewsDrawer() {
-      const list = state.newsScope === "ALL"
-        ? (state.news || []).slice(0, 40)
-        : (state.news || []).filter((n) => n.symbol === state.selectedSymbol).slice(0, 25);
-
-      els.newsTabCount.textContent = String((state.news || []).length);
-      els.newsDrawerSub.textContent = state.newsScope === "ALL"
-        ? `Zeige ${list.length} aktuelle Meldungen aller Titel`
-        : `Zeige ${list.length} Meldungen zu ${state.selectedSymbol}`;
-
-      els.fullNewsList.innerHTML = list.length ? list.map((n) => `
-        <article class="news-full-card">
-          <a href="${escapeHtml(n.url || "#")}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.headline || n.title || "Meldung")}</a>
-          <div class="news-meta">
-            <strong>${escapeHtml(n.symbol || "")}</strong>
-            <span>${escapeHtml(n.source || "")}</span>
-            <span>${fmtDate(n.published_at || n.datetime)}</span>
-          </div>
-          ${n.summary ? `<p class="news-summary">${escapeHtml(n.summary)}</p>` : ""}
-        </article>
-      `).join("") : `<div class="news-full-card" style="color:var(--muted);">Keine Meldungen für diese Auswahl.</div>`;
-    }
-
-    function setNewsDrawerOpen(open) {
-      state.newsTabOpen = open;
-      els.newsDrawerPanel.classList.toggle("open", open);
-      els.toggleNewsTabBtn.classList.toggle("active", open);
-      els.toggleNewsTabBtn.setAttribute("aria-expanded", String(open));
-      if (open) renderNewsDrawer();
-    }
-
     function renderExpandDrawer() {
       const item = state.items.find((i) => i.symbol === state.expandedSymbol);
       if (!item) { els.matrixLayout.classList.remove("expanded"); return; }
       els.matrixLayout.classList.add("expanded");
+
       const st = getSymbolState(item);
       const live = buildLiveAssessment(item);
       const r = item.report || {};
 
       els.drawerTitle.textContent = `${item.name} (${item.symbol})`;
       els.drawerSub.textContent = `${fmtEur(item.price_eur)} · ${st.code}${live.changed ? " · GEKIPPT" : ""}`;
+
+      const symbolNews = (state.news || []).filter((n) => n.symbol === item.symbol);
+      const drawerNewsList = state.drawerNewsScope === "ALL" ? (state.news || []).slice(0, 35) : symbolNews.slice(0, 20);
+      els.drawerNewsCount.textContent = String(symbolNews.length);
+
+      els.tabAnalysisBtn.classList.toggle("active", state.drawerMode === "analysis");
+      els.tabNewsBtn.classList.toggle("active", state.drawerMode === "news");
+      els.drawerAnalysisView.style.display = state.drawerMode === "analysis" ? "block" : "none";
+      els.drawerNewsView.style.display = state.drawerMode === "news" ? "grid" : "none";
+
       els.drawerContent.innerHTML = `
         <div class="drawer-tile"><div class="lbl">Trend (Chart)</div><div class="val" style="display:flex;align-items:center;gap:8px;">${live.sparkline}<span>${escapeHtml(live.trend)}</span></div></div>
         <div class="drawer-tile"><div class="lbl">Empfehlung (unverb.)</div><div class="val">${escapeHtml(live.recommendation)}</div></div>
@@ -743,7 +665,18 @@
         <div class="drawer-tile"><div class="lbl">Umsatz / KGV</div><div class="val">${escapeHtml(r.revenue_text || "–")} · ${escapeHtml(r.pe_ratio ?? "–")}</div></div>
       `;
       els.drawerThesis.innerHTML = `<strong>Gesamtbild:</strong> ${escapeHtml(r.risk_details || item.investment_thesis || "Keine Detailnotiz.")}`;
-      renderNewsList(els.drawerNews, live.news.items.slice(0, 3));
+
+      els.drawerNewsView.innerHTML = drawerNewsList.length ? drawerNewsList.map((n) => `
+        <article class="drawer-news-card">
+          <a href="${escapeHtml(n.url || "#")}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.headline || n.title || "Meldung")}</a>
+          <div class="news-meta">
+            <strong>${escapeHtml(n.symbol || "")}</strong>
+            <span>${escapeHtml(n.source || "")}</span>
+            <span>${fmtDate(n.published_at || n.datetime)}</span>
+          </div>
+          ${n.summary ? `<p class="news-summary">${escapeHtml(n.summary)}</p>` : ""}
+        </article>
+      `).join("") : `<div class="drawer-news-card" style="color:var(--muted);">Keine Meldungen vorhanden.</div>`;
     }
 
     function getFilteredItems() {
@@ -770,7 +703,12 @@
 
         return `
           <tr data-symbol="${escapeHtml(item.symbol)}" class="${item.symbol === state.selectedSymbol ? "selected-row" : ""}">
-            <td><button type="button" class="plus-btn ${isExpanded ? "active" : ""}" data-expand="${escapeHtml(item.symbol)}">${isExpanded ? "−" : "+"}</button></td>
+            <td>
+              <div class="action-group">
+                <button type="button" class="plus-btn ${isExpanded && state.drawerMode === "analysis" ? "active" : ""}" data-expand="${escapeHtml(item.symbol)}" data-mode="analysis" title="Analyse aufklappen">${isExpanded && state.drawerMode === "analysis" ? "−" : "+"}</button>
+                <button type="button" class="mini-btn ${isExpanded && state.drawerMode === "news" ? "active" : ""}" data-expand="${escapeHtml(item.symbol)}" data-mode="news" title="Newsfeed aufklappen">News</button>
+              </div>
+            </td>
             <td><input type="checkbox" data-alarm-symbol="${escapeHtml(item.symbol)}" ${st.alertEnabled ? "checked" : ""} aria-label="Alarm für ${escapeHtml(item.symbol)}" /></td>
             <td>
               <span class="status-pill status-${escapeHtml(st.code)}">${escapeHtml(st.code)}</span>
@@ -806,7 +744,13 @@
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
           const sym = btn.dataset.expand;
-          state.expandedSymbol = state.expandedSymbol === sym ? null : sym;
+          const mode = btn.dataset.mode || "analysis";
+          if (state.expandedSymbol === sym && state.drawerMode === mode) {
+            state.expandedSymbol = null;
+          } else {
+            state.expandedSymbol = sym;
+            state.drawerMode = mode;
+          }
           selectAsset(sym);
           renderExpandDrawer();
         });
@@ -879,7 +823,6 @@
 
         renderTable();
         renderExpandDrawer();
-        renderNewsDrawer();
         await selectAsset(state.selectedSymbol);
       } catch (err) {
         showError(`Dashboard-Abruf fehlgeschlagen: ${err.message}`);
@@ -891,7 +834,6 @@
       if (!item) return;
       state.selectedSymbol = item.symbol;
       renderTable();
-      if (state.newsTabOpen && state.newsScope === "SELECTED") renderNewsDrawer();
 
       const pos = getLocalPositions()[item.symbol] || {};
       els.detailTitle.textContent = `${item.name} (${item.symbol})`;
@@ -1012,10 +954,10 @@
     }
 
     els.syncAllBtn.addEventListener("click", syncAllAndReassess);
-    els.toggleNewsTabBtn.addEventListener("click", () => setNewsDrawerOpen(!state.newsTabOpen));
-    els.closeNewsTabBtn.addEventListener("click", () => setNewsDrawerOpen(false));
-    els.newsScopeSelect.addEventListener("change", () => { state.newsScope = els.newsScopeSelect.value; renderNewsDrawer(); });
     els.closeDrawerBtn.addEventListener("click", () => { state.expandedSymbol = null; renderExpandDrawer(); renderTable(); });
+    els.tabAnalysisBtn.addEventListener("click", () => { state.drawerMode = "analysis"; renderExpandDrawer(); renderTable(); });
+    els.tabNewsBtn.addEventListener("click", () => { state.drawerMode = "news"; renderExpandDrawer(); renderTable(); });
+    els.drawerNewsScope.addEventListener("change", () => { state.drawerNewsScope = els.drawerNewsScope.value; renderExpandDrawer(); });
     els.reloadBtn.addEventListener("click", () => loadDashboard());
     els.syncQuotesBtn.addEventListener("click", async () => { await syncQuotesWithFallback(); state.historyCache.clear(); await loadDashboard(); });
     els.syncNewsBtn.addEventListener("click", async () => { await fetch(`${WORKER_BASE}/sync-news`, { method: "POST" }); await loadDashboard(); });
