@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portfolio Analyse-Dashboard | Alles-Sync, Trend &amp; Baumansicht</title>
+  <title>Portfolio Analyse-Dashboard | Alles-Sync &amp; Ausklapp-Matrix</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -32,7 +32,7 @@
     }
 
     .app {
-      max-width: 1380px;
+      max-width: 1420px;
       margin: 0 auto;
       display: grid;
       gap: 14px;
@@ -94,19 +94,6 @@
     .kpi-value { font-size: 1.25rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
     .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
 
-    details.panel > summary {
-      cursor: pointer;
-      font-weight: 700;
-      font-size: 1rem;
-      list-style: none;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    details.panel > summary::-webkit-details-marker { display: none; }
-    details.panel > summary::after { content: "▾"; color: var(--muted); }
-    details.panel:not([open]) > summary::after { content: "▸"; }
-
     .filters {
       display: flex;
       flex-wrap: wrap;
@@ -139,7 +126,7 @@
       margin-top: 10px;
     }
     .matrix-layout.expanded {
-      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr);
+      grid-template-columns: minmax(0, 1.25fr) minmax(350px, 1fr);
       align-items: start;
     }
     @media (max-width: 1040px) {
@@ -152,6 +139,8 @@
       border-radius: var(--radius);
       padding: 13px 14px;
       display: none;
+      position: sticky;
+      top: 14px;
     }
     .matrix-layout.expanded .expand-drawer { display: block; }
 
@@ -168,7 +157,7 @@
       padding: 9px 10px;
     }
     .drawer-tile .lbl { font-size: 0.71rem; color: var(--muted); text-transform: uppercase; }
-    .drawer-tile .val { font-size: 0.88rem; font-weight: 600; margin-top: 2px; }
+    .drawer-tile .val { font-size: 0.86rem; font-weight: 600; margin-top: 2px; }
 
     .plus-btn {
       width: 26px;
@@ -278,22 +267,6 @@
 
     <div id="errorBanner" class="alert-banner" role="alert"></div>
 
-    <details class="panel" open>
-      <summary>Fortlaufendes Gesamtbild: Signal, Trend &amp; unverbindliche Empfehlung</summary>
-      <div class="filters" style="margin-top:10px;">
-        <span id="signalSummaryMeta" class="subline">Prüfe aktive Signale …</span>
-        <span class="subline">Unverbindliche Synthese aus Kurs, Spanne, 52W-Korridor, Risiko &amp; News-Stimmung.</span>
-      </div>
-      <div id="signalLogicList" style="margin-top:10px;display:grid;gap:8px;"></div>
-    </details>
-
-    <details class="panel">
-      <summary>Tiefe Bewertungs- &amp; Risikoanalyse (Einzelkennzahlen)</summary>
-      <div id="deepAnalysisBox" style="margin-top:10px;font-size:0.85rem;color:var(--muted);">
-        Wähle einen Titel aus, um Kurskorridor, Trend, Einstand/Risiko und Kennzahlen zu prüfen.
-      </div>
-    </details>
-
     <section class="kpi-grid">
       <div class="kpi-card">
         <div class="kpi-label">Mein KI-ETF (A2N6LC)</div>
@@ -348,7 +321,7 @@
                 <th>Titel &amp; Kennung</th>
                 <th>Kurs (EUR)</th>
                 <th>Spanne</th>
-                <th>Trend (inkl. News)</th>
+                <th>Trend (News)</th>
                 <th>Empfehlung (unverb.)</th>
                 <th>Risiko</th>
               </tr>
@@ -367,6 +340,7 @@
           </div>
           <div id="drawerContent" class="drawer-grid"></div>
           <div id="drawerThesis" class="risk-box" style="margin-top:10px;"></div>
+          <div id="drawerNews" class="news-list" style="margin-top:10px;"></div>
         </aside>
       </div>
     </section>
@@ -391,7 +365,7 @@
         <div class="filters" style="margin: 8px 0;">
           <div class="pill-group" id="rangeButtons">
             <button type="button" class="active" data-range="MAX">Seit Beginn</button>
-            <button type="button" class="active" data-range="5Y">5 Jahre</button>
+            <button type="button" data-range="5Y">5 Jahre</button>
             <button type="button" data-range="3Y">3 Jahre</button>
             <button type="button" data-range="1Y">1 Jahr</button>
             <button type="button" data-range="SNAPS">15-Min-Kurswerte</button>
@@ -490,14 +464,6 @@
     const NOTIFIED_KEY = "portfolio_notified_signals_v1";
     const PREV_ASSESSMENT_KEY = "portfolio_prev_assessments_v1";
 
-    const SYMBOL_META = {
-      KAUF: { icon: "▲", tag: "KAUF" },
-      VERKAUF: { icon: "▼", tag: "VERKAUF" },
-      RISIKO: { icon: "!", tag: "RISIKO" },
-      HALTEN: { icon: "•", tag: "HALTEN" },
-      OFFEN: { icon: "–", tag: "OFFEN" }
-    };
-
     const state = {
       items: [],
       news: [],
@@ -524,9 +490,6 @@
       syncNewsBtn: document.getElementById("syncNewsBtn"),
       reloadDisruptorsBtn: document.getElementById("reloadDisruptorsBtn"),
       toggleNotifyBtn: document.getElementById("toggleNotifyBtn"),
-      signalSummaryMeta: document.getElementById("signalSummaryMeta"),
-      signalLogicList: document.getElementById("signalLogicList"),
-      deepAnalysisBox: document.getElementById("deepAnalysisBox"),
       kpiA2Price: document.getElementById("kpiA2Price"),
       kpiA2Meta: document.getElementById("kpiA2Meta"),
       kpiBuy: document.getElementById("kpiBuy"),
@@ -542,6 +505,7 @@
       drawerSub: document.getElementById("drawerSub"),
       drawerContent: document.getElementById("drawerContent"),
       drawerThesis: document.getElementById("drawerThesis"),
+      drawerNews: document.getElementById("drawerNews"),
       assetTableBody: document.getElementById("assetTableBody"),
       detailTitle: document.getElementById("detailTitle"),
       detailSubtitle: document.getElementById("detailSubtitle"),
@@ -659,7 +623,7 @@
 
       const rounded = Number(weightedScore.toFixed(1));
       const tone = rounded >= 1.2 ? "positiv" : rounded <= -1.2 ? "kritisch" : "gemischt/neutral";
-      return { count: matching.length, score: rounded, tone, latest: matching[0] || null };
+      return { count: matching.length, score: rounded, tone, items: matching.slice(0, 3) };
     }
 
     function buildLiveAssessment(item) {
@@ -671,38 +635,30 @@
 
       let trend = "Seitwärts / Gemischte News";
       if (Number.isFinite(w52Pos)) {
-        if (w52Pos <= 25) trend = news.score <= -1.2 ? "Abwärtstrend + Gegenwind" : "Talzone / Bodenbildung prüfen";
+        if (w52Pos <= 25) trend = news.score <= -1.2 ? "Abwärtstrend + Gegenwind" : "Talzone / Boden prüfen";
         else if (w52Pos >= 75) trend = news.score >= 1.2 ? "Aufwärtstrend / Hochzone" : "Überhitzt / Gegenwind";
         else trend = news.score >= 1.2 ? "Leicht positiv" : news.score <= -1.2 ? "Vorsichtig / Konsolidierung" : "Konsolidierung";
       }
 
       let recommendation = "HALTEN (unverb.)";
-      if (st.code === "RISIKO") {
-        recommendation = "RISIKO PRÜFEN (unverb.)";
-      } else if (st.code === "KAUF") {
-        recommendation = (riskLevel.includes("HOCH") || w52Pos <= 25 || news.score <= -1.2)
-          ? "TEIL-TRANCHE / PRÜFEN (unverb.)"
-          : "KAUFZONE PRÜFEN (unverb.)";
-      } else if (st.code === "VERKAUF") {
-        recommendation = "GEWINNSICHERUNG PRÜFEN (unverb.)";
-      }
+      if (st.code === "RISIKO") recommendation = "RISIKO PRÜFEN (unverb.)";
+      else if (st.code === "KAUF") recommendation = (riskLevel.includes("HOCH") || w52Pos <= 25 || news.score <= -1.2) ? "TEIL-TRANCHE / PRÜFEN (unverb.)" : "KAUFZONE PRÜFEN (unverb.)";
+      else if (st.code === "VERKAUF") recommendation = "GEWINNSICHERUNG PRÜFEN (unverb.)";
 
       const prevMap = loadPreviousAssessments();
       const prev = prevMap[item.symbol];
       const signature = `${st.code}|${trend}|${recommendation}|${news.tone}`;
       const changed = Boolean(prev && prev.signature !== signature);
 
-      const newsTag = news.count
-        ? `News (${news.count}, ${news.tone}, ${news.score > 0 ? "+" : ""}${news.score})`
-        : "Keine News";
+      const newsTag = news.count ? `News (${news.count}, ${news.tone}, ${news.score > 0 ? "+" : ""}${news.score})` : "Keine News";
       const scoreTag = disruptor ? ` · Score ${disruptor.early_indicator_score}/100` : "";
 
-      return { trend, recommendation, newsTag, scoreTag, news, changed, prev, signature };
+      return { trend, recommendation, newsTag, scoreTag, news, changed, signature };
     }
 
-    function renderSignalLogic(items) {
-      const alerts = [];
+    function recordAssessmentSnapshotAndNotify(items) {
       const nextSnapshot = {};
+      const alerts = [];
 
       for (const item of items) {
         const st = getSymbolState(item);
@@ -714,34 +670,13 @@
           recommendation: live.recommendation,
           updatedAt: new Date().toISOString()
         };
-        if (st.code === "KAUF" || st.code === "VERKAUF" || st.code === "RISIKO" || live.changed) {
+        if (st.code === "KAUF" || st.code === "VERKAUF" || st.code === "RISIKO") {
           alerts.push({ item, st, live });
         }
       }
-
       savePreviousAssessments(nextSnapshot);
-      els.signalSummaryMeta.textContent = `${alerts.length} aktive/gekippte Meldung(en) bei ${items.length} Titeln`;
 
-      if (!alerts.length) {
-        els.signalLogicList.innerHTML = `<div class="news-item" style="color:var(--muted);">Aktuell keine KAUF-, VERKAUF-, RISIKO- oder Änderungs-Meldungen.</div>`;
-        return;
-      }
-
-      els.signalLogicList.innerHTML = alerts.map(({ item, st, live }) => `
-        <div class="news-item" style="border-color:var(--accent);">
-          <strong>${SYMBOL_META[st.code]?.icon || "•"} ${escapeHtml(item.name)} (${escapeHtml(item.symbol)})</strong>
-          <div class="news-meta">
-            <span class="status-pill status-${escapeHtml(st.code)}">${escapeHtml(st.code)}</span>
-            ${live.changed ? `<span class="status-pill status-GEKIPPT">GEKIPPT</span>` : ""}
-            <span>${escapeHtml(st.reason)}</span>
-            <span>Trend: ${escapeHtml(live.trend)}</span>
-            <span>${escapeHtml(live.recommendation)}</span>
-            <span>${escapeHtml(live.newsTag)}${escapeHtml(live.scoreTag)}</span>
-          </div>
-        </div>
-      `).join("");
-
-      if ("Notification" in window && Notification.permission === "granted") {
+      if (alerts.length && "Notification" in window && Notification.permission === "granted") {
         const top = alerts[0];
         const key = `${top.item.symbol}:${top.st.code}:${Number(top.item.price_eur || 0).toFixed(2)}`;
         if (!getNotifiedMap()[key]) {
@@ -755,39 +690,24 @@
       const item = state.items.find((i) => i.symbol === state.expandedSymbol);
       if (!item) { els.matrixLayout.classList.remove("expanded"); return; }
       els.matrixLayout.classList.add("expanded");
+
       const st = getSymbolState(item);
       const live = buildLiveAssessment(item);
       const r = item.report || {};
 
       els.drawerTitle.textContent = `${item.name} (${item.symbol})`;
-      els.drawerSub.textContent = `Ausgeklappte Analyse · ${st.code}${live.changed ? " · GEKIPPT" : ""}`;
+      els.drawerSub.textContent = `${st.code} · ${st.reason}${live.changed ? " · GEKIPPT" : ""}`;
       els.drawerContent.innerHTML = `
-        <div class="drawer-tile"><div class="lbl">Trend (inkl. News)</div><div class="val">${escapeHtml(live.trend)}</div></div>
+        <div class="drawer-tile"><div class="lbl">Trend (News)</div><div class="val">${escapeHtml(live.trend)}</div></div>
         <div class="drawer-tile"><div class="lbl">Empfehlung (unverb.)</div><div class="val">${escapeHtml(live.recommendation)}</div></div>
         <div class="drawer-tile"><div class="lbl">Einstand / Risiko-Floor</div><div class="val">${escapeHtml(fmtEur(st.entry))} / ${escapeHtml(fmtEur(st.riskFloor))}</div></div>
         <div class="drawer-tile"><div class="lbl">52W-Korridor</div><div class="val">${escapeHtml(fmtEur(item.week52_low_eur))} – ${escapeHtml(fmtEur(item.week52_high_eur))}</div></div>
         <div class="drawer-tile"><div class="lbl">Bilanz / Risiko</div><div class="val">${escapeHtml(r.risk_level || "–")} · ${escapeHtml(r.volatility_1y_pct ?? "–")} %</div></div>
-        <div class="drawer-tile"><div class="lbl">News-Lage</div><div class="val">${escapeHtml(live.newsTag)}${escapeHtml(live.scoreTag)}</div></div>
+        <div class="drawer-tile"><div class="lbl">Umsatz / KGV</div><div class="val">${escapeHtml(r.revenue_text || "–")} · ${escapeHtml(r.pe_ratio ?? "–")}</div></div>
+        <div class="drawer-tile" style="grid-column:1/-1;"><div class="lbl">News-Gewichtung &amp; Score</div><div class="val">${escapeHtml(live.newsTag)}${escapeHtml(live.scoreTag)}</div></div>
       `;
-      els.drawerThesis.innerHTML = `
-        <strong>Gesamtbild:</strong> ${escapeHtml(r.risk_details || item.investment_thesis || "Keine Detailnotiz.")}
-        ${live.news.latest ? `<div style="margin-top:6px;font-size:0.78rem;color:var(--muted);">Letzte Meldung: ${escapeHtml(live.news.latest.headline || live.news.latest.title || "")}</div>` : ""}
-      `;
-    }
-
-    function renderDeepAnalysisBox(item) {
-      if (!item) return;
-      const st = getSymbolState(item);
-      const live = buildLiveAssessment(item);
-      const r = item.report || {};
-      els.deepAnalysisBox.innerHTML = `
-        <div class="metrics-grid">
-          <div class="metric-tile"><div class="m-lbl">Signal &amp; Status</div><div class="m-val">${escapeHtml(st.code)} · ${escapeHtml(st.reason)}</div></div>
-          <div class="metric-tile"><div class="m-lbl">Trend &amp; Empfehlung (unverb.)</div><div class="m-val">${escapeHtml(live.trend)} · ${escapeHtml(live.recommendation)}</div></div>
-          <div class="metric-tile"><div class="m-lbl">Kurs / Spanne</div><div class="m-val">${escapeHtml(fmtEur(item.price_eur))} (${escapeHtml(fmtEur(item.buy_target_eur))} – ${escapeHtml(fmtEur(item.sell_target_eur))})</div></div>
-          <div class="metric-tile"><div class="m-lbl">Risiko &amp; News-Score</div><div class="m-val">${escapeHtml(r.risk_level || "–")} · ${escapeHtml(live.newsTag)}</div></div>
-        </div>
-      `;
+      els.drawerThesis.innerHTML = `<strong>Gesamtbild:</strong> ${escapeHtml(r.risk_details || item.investment_thesis || "Keine Detailnotiz.")}`;
+      renderNewsList(els.drawerNews, live.news.items);
     }
 
     function getFilteredItems() {
@@ -899,7 +819,7 @@
         els.kpiHold.textContent = data.counts?.hold ?? 0;
         els.kpiSell.textContent = data.counts?.sell ?? 0;
 
-        renderSignalLogic(state.items);
+        recordAssessmentSnapshotAndNotify(state.items);
         renderTable();
         renderExpandDrawer();
         await selectAsset(state.selectedSymbol);
@@ -914,7 +834,6 @@
       if (!item) return;
       state.selectedSymbol = item.symbol;
       renderTable();
-      renderDeepAnalysisBox(item);
 
       const pos = getLocalPositions()[item.symbol] || {};
       els.detailTitle.textContent = `${item.name} (${item.symbol})`;
@@ -1030,7 +949,7 @@
           </tr>
         `).join("") : `<tr><td colspan="8">Keine Disruptoren vorhanden.</td></tr>`;
         if (!silent && state.items.length) {
-          renderSignalLogic(state.items);
+          renderTable();
           renderExpandDrawer();
         }
       } catch (err) {
