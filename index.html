@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portfolio Analyse-Dashboard | A2N6LC &amp; Beobachtungsliste</title>
+  <title>Portfolio Analyse-Dashboard | Alles-Sync, Trend &amp; Baumansicht</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -16,6 +16,7 @@
       --accent: #38bdf8;
       --accent-soft: rgba(56, 189, 248, 0.14);
       --indigo: #818cf8;
+      --warn: #f59e0b;
       --radius: 12px;
     }
 
@@ -31,7 +32,7 @@
     }
 
     .app {
-      max-width: 1280px;
+      max-width: 1380px;
       margin: 0 auto;
       display: grid;
       gap: 14px;
@@ -65,13 +66,7 @@
 
     button { cursor: pointer; }
     button:hover { border-color: var(--accent); }
-    button.primary {
-      background: var(--accent);
-      color: #082f49;
-      border-color: var(--accent);
-      font-weight: 600;
-    }
-    button.active {
+    button.primary, button.active {
       background: var(--accent);
       color: #082f49;
       border-color: var(--accent);
@@ -89,22 +84,15 @@
       body { padding: 22px; }
     }
 
-    .kpi-card {
+    .kpi-card, .panel {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 13px 14px;
+      padding: 13px 15px;
     }
     .kpi-label { font-size: 0.73rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
-    .kpi-value { font-size: 1.28rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi-value { font-size: 1.25rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
     .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
-
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-    }
 
     details.panel > summary {
       cursor: pointer;
@@ -116,14 +104,8 @@
       align-items: center;
     }
     details.panel > summary::-webkit-details-marker { display: none; }
-    details.panel > summary::after {
-      content: "▾";
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-    details.panel:not([open]) > summary::after {
-      content: "▸";
-    }
+    details.panel > summary::after { content: "▾"; color: var(--muted); }
+    details.panel:not([open]) > summary::after { content: "▸"; }
 
     .filters {
       display: flex;
@@ -136,65 +118,92 @@
 
     .status-pill {
       display: inline-block;
-      padding: 3px 10px;
+      padding: 3px 9px;
       border-radius: 6px;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      letter-spacing: 0.03em;
       border: 1px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
     }
-    .status-KAUFEN, .status-KAUF {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: #bae6fd;
+    .status-KAUFEN, .status-KAUF { border-color: var(--accent); background: var(--accent-soft); color: #bae6fd; }
+    .status-HALTEN { border-color: #475569; background: rgba(148, 163, 184, 0.12); color: #e2e8f0; }
+    .status-VERKAUFEN, .status-VERKAUF { border-color: var(--indigo); background: rgba(129, 140, 248, 0.16); color: #c7d2fe; }
+    .status-RISIKO { border-color: var(--warn); background: rgba(245, 158, 11, 0.16); color: #fde68a; }
+    .status-GEKIPPT { border-color: #34d399; background: rgba(52, 211, 153, 0.16); color: #a7f3d0; }
+
+    .matrix-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      margin-top: 10px;
     }
-    .status-HALTEN {
-      border-color: #475569;
-      background: rgba(148, 163, 184, 0.12);
-      color: #e2e8f0;
+    .matrix-layout.expanded {
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.95fr);
+      align-items: start;
     }
-    .status-VERKAUFEN, .status-VERKAUF {
-      border-color: var(--indigo);
-      background: rgba(129, 140, 248, 0.16);
-      color: #c7d2fe;
+    @media (max-width: 1040px) {
+      .matrix-layout.expanded { grid-template-columns: minmax(0, 1fr); }
     }
-    .status-RISIKO {
-      border-color: #f59e0b;
-      background: rgba(245, 158, 11, 0.16);
-      color: #fde68a;
+
+    .expand-drawer {
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 13px 14px;
+      display: none;
+    }
+    .matrix-layout.expanded .expand-drawer { display: block; }
+
+    .drawer-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .drawer-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+    .drawer-tile .lbl { font-size: 0.71rem; color: var(--muted); text-transform: uppercase; }
+    .drawer-tile .val { font-size: 0.88rem; font-weight: 600; margin-top: 2px; }
+
+    .plus-btn {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      border-radius: 6px;
     }
 
     .table-wrap { overflow-x: auto; }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       font-variant-numeric: tabular-nums;
     }
     th, td {
-      padding: 10px 8px;
+      padding: 9px 8px;
       text-align: left;
       border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
-    th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; }
-    tbody tr { cursor: pointer; transition: background 0.15s; }
+    th { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; }
+    tbody tr { cursor: pointer; }
     tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
     tbody tr.selected-row { background: rgba(56, 189, 248, 0.14); }
 
-    .detail-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
-    }
-    @media (min-width: 980px) {
-      .detail-grid { grid-template-columns: 1.3fr 1fr; }
-    }
+    .detail-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 980px) { .detail-grid { grid-template-columns: 1.3fr 1fr; } }
 
-    .chart-box { position: relative; height: 290px; width: 100%; }
-    .bar-box { position: relative; height: 220px; width: 100%; margin-top: 10px; }
+    .chart-box { position: relative; height: 280px; width: 100%; }
+    .bar-box { position: relative; height: 210px; width: 100%; margin-top: 10px; }
 
     .period-strip {
       display: grid;
@@ -202,17 +211,14 @@
       gap: 6px;
       margin: 10px 0;
     }
-    @media (max-width: 600px) {
-      .period-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    }
-    .period-chip {
+    .period-chip, .metric-tile, .risk-box, .news-item {
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 7px 9px;
+      padding: 8px 10px;
     }
-    .period-chip .p-lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
-    .period-chip .p-val { font-size: 0.92rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .period-chip .p-lbl, .metric-tile .m-lbl { font-size: 0.71rem; color: var(--muted); }
+    .period-chip .p-val, .metric-tile .m-val { font-size: 0.88rem; font-weight: 700; margin-top: 2px; }
 
     .metrics-grid {
       display: grid;
@@ -220,24 +226,6 @@
       gap: 8px;
       margin-top: 10px;
     }
-    .metric-tile {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 10px;
-    }
-    .metric-tile .m-lbl { font-size: 0.71rem; color: var(--muted); }
-    .metric-tile .m-val { font-size: 0.9rem; font-weight: 600; margin-top: 2px; }
-
-    .risk-box {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 11px 12px;
-      margin-top: 10px;
-      font-size: 0.84rem;
-    }
-    .risk-box strong { color: #e2e8f0; }
 
     .target-form {
       display: grid;
@@ -251,23 +239,13 @@
     .target-form .full { grid-column: 1 / -1; }
 
     .news-list { display: grid; gap: 8px; margin-top: 10px; }
-    .news-item {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
     .news-item a { color: var(--text); text-decoration: none; font-weight: 500; font-size: 0.88rem; }
     .news-item a:hover { color: var(--accent); text-decoration: underline; }
-    .news-meta { font-size: 0.75rem; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .news-meta { font-size: 0.74rem; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; margin-top: 3px; }
 
     .alert-banner {
       background: rgba(148, 163, 184, 0.14);
       border: 1px solid var(--border);
-      color: var(--text);
       padding: 10px 14px;
       border-radius: var(--radius);
       display: none;
@@ -284,32 +262,35 @@
         <div id="statusLine" class="subline">Verbinde mit Server …</div>
       </div>
       <div class="btn-row">
-        <button id="reloadBtn" type="button">Neu laden</button>
-        <button id="syncQuotesBtn" class="primary" type="button">Kurse aktualisieren</button>
-        <button id="syncNewsBtn" type="button">Nachrichten laden</button>
+        <button id="syncAllBtn" class="primary" type="button">Alles aktualisieren &amp; neu bewerten</button>
+        <button id="toggleNotifyBtn" type="button">Pop-up aktivieren</button>
+        <details style="position:relative;">
+          <summary style="cursor:pointer;padding:7px 11px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;font-size:0.85rem;list-style:none;">Einzel-Fallback</summary>
+          <div class="panel" style="position:absolute;right:0;top:110%;z-index:20;min-width:210px;display:grid;gap:6px;">
+            <button id="reloadBtn" type="button">Nur Ansicht neu laden</button>
+            <button id="syncQuotesBtn" type="button">Nur Kurse syncen</button>
+            <button id="syncNewsBtn" type="button">Nur News syncen</button>
+            <button id="reloadDisruptorsBtn" type="button">Nur Disruptoren laden</button>
+          </div>
+        </details>
       </div>
     </header>
 
     <div id="errorBanner" class="alert-banner" role="alert"></div>
 
     <details class="panel" open>
-      <summary>Signal- &amp; Entscheidungs-Logik (Kauf / Verkauf / Risiko nach Kauf)</summary>
+      <summary>Fortlaufendes Gesamtbild: Signal, Trend &amp; unverbindliche Empfehlung</summary>
       <div class="filters" style="margin-top:10px;">
         <span id="signalSummaryMeta" class="subline">Prüfe aktive Signale …</span>
-        <button id="toggleNotifyBtn" type="button">Pop-up-Hinweise aktivieren</button>
+        <span class="subline">Unverbindliche Synthese aus Kurs, Spanne, 52W-Korridor, Risiko &amp; News-Stimmung.</span>
       </div>
       <div id="signalLogicList" style="margin-top:10px;display:grid;gap:8px;"></div>
     </details>
 
     <details class="panel">
-      <summary>Kompakte Symbol-Übersicht (Schnell-Check)</summary>
-      <div id="symbolCompactGrid" style="margin-top:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;"></div>
-    </details>
-
-    <details class="panel">
-      <summary>Tiefe Bewertungs- &amp; Risikoanalyse (Einzelkennzahlen im Detail)</summary>
+      <summary>Tiefe Bewertungs- &amp; Risikoanalyse (Einzelkennzahlen)</summary>
       <div id="deepAnalysisBox" style="margin-top:10px;font-size:0.85rem;color:var(--muted);">
-        Wähle einen Titel aus, um Kurskorridor, 52-Wochen-Position, Einstand/Risiko und Kennzahlen gebündelt zu prüfen.
+        Wähle einen Titel aus, um Kurskorridor, Trend, Einstand/Risiko und Kennzahlen zu prüfen.
       </div>
     </details>
 
@@ -357,22 +338,36 @@
         </div>
       </div>
 
-      <div class="table-wrap" style="margin-top: 10px;">
-        <table>
-          <thead>
-            <tr>
-              <th>Status</th>
-              <th>Titel &amp; Kennung</th>
-              <th>Kurs (EUR)</th>
-              <th>Spanne (Kauf – Verkauf)</th>
-              <th>Kurs-Einordnung</th>
-              <th>52-Wochen-Korridor</th>
-              <th>Wachstumsprognose</th>
-              <th>Risiko (12/2026)</th>
-            </tr>
-          </thead>
-          <tbody id="assetTableBody"></tbody>
-        </table>
+      <div id="matrixLayout" class="matrix-layout">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>+</th>
+                <th>Status</th>
+                <th>Titel &amp; Kennung</th>
+                <th>Kurs (EUR)</th>
+                <th>Spanne</th>
+                <th>Trend (inkl. News)</th>
+                <th>Empfehlung (unverb.)</th>
+                <th>Risiko</th>
+              </tr>
+            </thead>
+            <tbody id="assetTableBody"></tbody>
+          </table>
+        </div>
+
+        <aside id="rowExpandDrawer" class="expand-drawer" aria-live="polite">
+          <div class="filters">
+            <div>
+              <strong id="drawerTitle">Detail-Ausklappfeld</strong>
+              <div id="drawerSub" class="subline">Klicke auf + bei einer Zeile</div>
+            </div>
+            <button id="closeDrawerBtn" type="button">− Zuklappen</button>
+          </div>
+          <div id="drawerContent" class="drawer-grid"></div>
+          <div id="drawerThesis" class="risk-box" style="margin-top:10px;"></div>
+        </aside>
       </div>
     </section>
 
@@ -383,9 +378,7 @@
             <h2 id="detailTitle" style="margin: 0; font-size: 1.05rem;">Detailansicht</h2>
             <div id="detailSubtitle" class="subline">Titel oben anklicken</div>
           </div>
-          <div class="btn-row">
-            <button id="fetchSingleBtn" class="primary" type="button">Einzelkurs holen</button>
-          </div>
+          <button id="fetchSingleBtn" class="primary" type="button">Einzelkurs holen</button>
         </div>
 
         <div id="dualQuoteBox" style="margin:8px 0;padding:10px 12px;background:#1a2540;border:1px solid #2a3a5c;border-radius:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;font-size:0.84rem;">
@@ -398,7 +391,7 @@
         <div class="filters" style="margin: 8px 0;">
           <div class="pill-group" id="rangeButtons">
             <button type="button" class="active" data-range="MAX">Seit Beginn</button>
-            <button type="button" data-range="5Y">5 Jahre</button>
+            <button type="button" class="active" data-range="5Y">5 Jahre</button>
             <button type="button" data-range="3Y">3 Jahre</button>
             <button type="button" data-range="1Y">1 Jahr</button>
             <button type="button" data-range="SNAPS">15-Min-Kurswerte</button>
@@ -411,38 +404,16 @@
         </div>
 
         <div id="periodStrip" class="period-strip"></div>
-
-        <div class="chart-box">
-          <canvas id="detailChart"></canvas>
-        </div>
-
+        <div class="chart-box"><canvas id="detailChart"></canvas></div>
         <p id="detailThesis" style="font-size: 0.85rem; color: var(--muted); margin: 10px 0 0;"></p>
 
         <form id="targetForm" class="target-form">
-          <label>
-            Soll-Kaufkurs (EUR)
-            <input id="inputBuy" type="number" step="0.01" />
-          </label>
-          <label>
-            Soll-Verkaufskurs (EUR)
-            <input id="inputSell" type="number" step="0.01" />
-          </label>
-          <label>
-            Mein Einstandskurs (EUR, lokal)
-            <input id="inputEntry" type="number" step="0.01" placeholder="Optional" />
-          </label>
-          <label>
-            Risiko-Schwelle nach Kauf (EUR, lokal)
-            <input id="inputRiskFloor" type="number" step="0.01" placeholder="Optional" />
-          </label>
-          <label>
-            Schutz-PIN (falls gesetzt)
-            <input id="inputPin" type="password" placeholder="Optional" />
-          </label>
-          <label>
-            Notiz zur Strategie
-            <input id="inputNote" type="text" placeholder="Begründung / Einstiegsregel" />
-          </label>
+          <label>Soll-Kaufkurs (EUR)<input id="inputBuy" type="number" step="0.01" /></label>
+          <label>Soll-Verkaufskurs (EUR)<input id="inputSell" type="number" step="0.01" /></label>
+          <label>Mein Einstandskurs (EUR, lokal)<input id="inputEntry" type="number" step="0.01" placeholder="Optional" /></label>
+          <label>Risiko-Schwelle nach Kauf (EUR, lokal)<input id="inputRiskFloor" type="number" step="0.01" placeholder="Optional" /></label>
+          <label>Schutz-PIN (falls gesetzt)<input id="inputPin" type="password" placeholder="Optional" /></label>
+          <label>Notiz zur Strategie<input id="inputNote" type="text" placeholder="Begründung / Einstiegsregel" /></label>
           <div class="full btn-row">
             <button type="submit" class="primary">Zielwerte &amp; Risiko-Regel speichern</button>
           </div>
@@ -451,15 +422,13 @@
 
       <div class="panel">
         <div class="filters">
-          <h2 style="margin: 0; font-size: 1.05rem;">Risikoanalyse (13.12.2026) &amp; Bilanz</h2>
+          <h2 style="margin: 0; font-size: 1.05rem;">Risikoanalyse &amp; Bilanz</h2>
           <div class="btn-row">
             <span id="riskBadge" class="status-pill">–</span>
             <button id="syncFundBtn" type="button">Kennzahlen aktualisieren</button>
           </div>
         </div>
-
-        <div id="riskDetailBox" class="risk-box">–</div>
-
+        <div id="riskDetailBox" class="risk-box" style="margin-top:10px;">–</div>
         <div id="reportMetrics" class="metrics-grid"></div>
         <p id="reportNotes" style="font-size: 0.82rem; color: var(--muted); margin: 10px 0 0;"></p>
 
@@ -475,21 +444,13 @@
           <div id="yearSliceHint" class="subline">Wähle oben einen Titel für alle historischen Jahresscheiben seit Beginn</div>
         </div>
       </div>
-      <div class="bar-box">
-        <canvas id="yearBarChart"></canvas>
-      </div>
+      <div class="bar-box"><canvas id="yearBarChart"></canvas></div>
       <div class="table-wrap" style="margin-top: 12px;">
         <table>
           <thead>
             <tr>
-              <th>Jahr</th>
-              <th>Jahresstart</th>
-              <th>Jahresende</th>
-              <th>Rendite (%)</th>
-              <th>Jahrestief</th>
-              <th>Jahreshoch</th>
-              <th>Max. Rückschlag im Jahr</th>
-              <th>Vergleich (%)</th>
+              <th>Jahr</th><th>Jahresstart</th><th>Jahresende</th><th>Rendite (%)</th>
+              <th>Jahrestief</th><th>Jahreshoch</th><th>Max. Rückschlag</th><th>Vergleich (%)</th>
             </tr>
           </thead>
           <tbody id="yearTableBody"></tbody>
@@ -500,23 +461,16 @@
     <section class="panel">
       <div class="filters">
         <div>
-          <h2 style="margin:0;font-size:1.05rem;">Wachstumsstrategie: Börsennotierte Disruptoren (Frühindikatoren)</h2>
-          <div class="subline">Chancen-/risikoorientierte Pioniere sortiert nach gewichtetem Frühindikator-Score (0–100)</div>
+          <h2 style="margin:0;font-size:1.05rem;">Wachstumsstrategie: Börsennotierte Disruptoren</h2>
+          <div class="subline">Sortiert nach gewichtetem Frühindikator-Score (0–100)</div>
         </div>
-        <button id="reloadDisruptorsBtn" type="button">Disruptoren laden</button>
       </div>
       <div class="table-wrap" style="margin-top:10px;">
         <table>
           <thead>
             <tr>
-              <th>Score</th>
-              <th>Unternehmen &amp; Kennung</th>
-              <th>Sektor</th>
-              <th>Auftragsbestand / Pipeline</th>
-              <th>Liquidität</th>
-              <th>Nachweise / Katalysatoren</th>
-              <th>Insider-Signal</th>
-              <th>Hauptrisiko</th>
+              <th>Score</th><th>Unternehmen</th><th>Sektor</th><th>Pipeline</th>
+              <th>Liquidität</th><th>Katalysatoren</th><th>Insider-Signal</th><th>Hauptrisiko</th>
             </tr>
           </thead>
           <tbody id="disruptorsBody"></tbody>
@@ -525,7 +479,7 @@
     </section>
 
     <section class="panel">
-      <h2 style="margin: 0 0 6px; font-size: 1.02rem;">Gesamter Nachrichten-Feed der Beobachtungsliste</h2>
+      <h2 style="margin: 0 0 6px; font-size: 1.02rem;">Gesamter Nachrichten-Feed</h2>
       <div id="globalNewsList" class="news-list"></div>
     </section>
   </div>
@@ -534,6 +488,7 @@
     const WORKER_BASE = "https://portfolio-api-proxy.infomail-matthias.workers.dev";
     const LOCAL_POS_KEY = "portfolio_local_positions_v1";
     const NOTIFIED_KEY = "portfolio_notified_signals_v1";
+    const PREV_ASSESSMENT_KEY = "portfolio_prev_assessments_v1";
 
     const SYMBOL_META = {
       KAUF: { icon: "▲", tag: "KAUF" },
@@ -546,11 +501,13 @@
     const state = {
       items: [],
       news: [],
+      disruptors: [],
       fx: { usd_to_eur: 0.92 },
       catFilter: "ALL",
       statusFilter: "ALL",
       search: "",
       selectedSymbol: "XAIX.DE",
+      expandedSymbol: null,
       range: "MAX",
       compareSymbol: "",
       historyCache: new Map(),
@@ -561,13 +518,14 @@
     const els = {
       statusLine: document.getElementById("statusLine"),
       errorBanner: document.getElementById("errorBanner"),
+      syncAllBtn: document.getElementById("syncAllBtn"),
       reloadBtn: document.getElementById("reloadBtn"),
       syncQuotesBtn: document.getElementById("syncQuotesBtn"),
       syncNewsBtn: document.getElementById("syncNewsBtn"),
+      reloadDisruptorsBtn: document.getElementById("reloadDisruptorsBtn"),
       toggleNotifyBtn: document.getElementById("toggleNotifyBtn"),
       signalSummaryMeta: document.getElementById("signalSummaryMeta"),
       signalLogicList: document.getElementById("signalLogicList"),
-      symbolCompactGrid: document.getElementById("symbolCompactGrid"),
       deepAnalysisBox: document.getElementById("deepAnalysisBox"),
       kpiA2Price: document.getElementById("kpiA2Price"),
       kpiA2Meta: document.getElementById("kpiA2Meta"),
@@ -577,6 +535,13 @@
       catFilters: document.getElementById("catFilters"),
       statusFilter: document.getElementById("statusFilter"),
       searchInput: document.getElementById("searchInput"),
+      matrixLayout: document.getElementById("matrixLayout"),
+      rowExpandDrawer: document.getElementById("rowExpandDrawer"),
+      closeDrawerBtn: document.getElementById("closeDrawerBtn"),
+      drawerTitle: document.getElementById("drawerTitle"),
+      drawerSub: document.getElementById("drawerSub"),
+      drawerContent: document.getElementById("drawerContent"),
+      drawerThesis: document.getElementById("drawerThesis"),
       assetTableBody: document.getElementById("assetTableBody"),
       detailTitle: document.getElementById("detailTitle"),
       detailSubtitle: document.getElementById("detailSubtitle"),
@@ -605,26 +570,44 @@
       globalNewsList: document.getElementById("globalNewsList")
     };
 
-    function getLocalPositions() {
-      try { return JSON.parse(localStorage.getItem(LOCAL_POS_KEY) || "{}"); }
-      catch { return {}; }
+    function escapeHtml(str) {
+      return String(str || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
     }
-
+    function fmtEur(v) {
+      if (v === null || v === undefined || !Number.isFinite(Number(v))) return "–";
+      return `${Number(v).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+    }
+    function fmtPct(v) {
+      if (v === null || v === undefined || !Number.isFinite(Number(v))) return "–";
+      const n = Number(v);
+      return `${n > 0 ? "+" : ""}${n.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
+    }
+    function fmtDate(iso) {
+      if (!iso) return "–";
+      const d = new Date(iso);
+      return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    }
+    function getLocalPositions() {
+      try { return JSON.parse(localStorage.getItem(LOCAL_POS_KEY) || "{}"); } catch { return {}; }
+    }
     function saveLocalPosition(symbol, data) {
       const all = getLocalPositions();
       all[symbol] = data;
       localStorage.setItem(LOCAL_POS_KEY, JSON.stringify(all));
     }
-
     function getNotifiedMap() {
-      try { return JSON.parse(localStorage.getItem(NOTIFIED_KEY) || "{}"); }
-      catch { return {}; }
+      try { return JSON.parse(localStorage.getItem(NOTIFIED_KEY) || "{}"); } catch { return {}; }
     }
-
     function markNotified(key) {
       const m = getNotifiedMap();
       m[key] = Date.now();
       localStorage.setItem(NOTIFIED_KEY, JSON.stringify(m));
+    }
+    function loadPreviousAssessments() {
+      try { return JSON.parse(sessionStorage.getItem(PREV_ASSESSMENT_KEY) || "{}"); } catch { return {}; }
+    }
+    function savePreviousAssessments(map) {
+      try { sessionStorage.setItem(PREV_ASSESSMENT_KEY, JSON.stringify(map)); } catch {}
     }
 
     function getSymbolState(item) {
@@ -635,203 +618,266 @@
       const entry = Number(pos.entryPrice);
       const riskFloor = Number(pos.riskFloor);
 
-      if (!Number.isFinite(price) || price <= 0) {
-        return { code: "OFFEN", reason: "Kein aktueller Kurs", entry, riskFloor };
-      }
+      if (!Number.isFinite(price) || price <= 0) return { code: "OFFEN", reason: "Kein Kurs", entry, riskFloor };
       if (Number.isFinite(entry) && entry > 0) {
         if (Number.isFinite(riskFloor) && riskFloor > 0 && price <= riskFloor) {
-          return { code: "RISIKO", reason: `Unter Risiko-Schwelle (${fmtEur(riskFloor)}) nach Kauf`, entry, riskFloor };
+          return { code: "RISIKO", reason: `Unter Risiko-Schwelle (${fmtEur(riskFloor)})`, entry, riskFloor };
         }
         if (price < entry && ((entry - price) / entry) >= 0.15) {
-          return { code: "RISIKO", reason: `Rückschlag unter Einstand (${fmtEur(entry)})`, entry, riskFloor };
+          return { code: "RISIKO", reason: `Rückschlag vs. Einstand (${fmtEur(entry)})`, entry, riskFloor };
         }
       }
-      if (Number.isFinite(buy) && buy > 0 && price <= buy) {
-        return { code: "KAUF", reason: `Im Kaufbereich (<= ${fmtEur(buy)})`, entry, riskFloor };
-      }
-      if (Number.isFinite(sell) && sell > 0 && price >= sell) {
-        return { code: "VERKAUF", reason: `Verkaufsziel erreicht (>= ${fmtEur(sell)})`, entry, riskFloor };
-      }
-      return { code: "HALTEN", reason: item.position_text || "Innerhalb der Spanne", entry, riskFloor };
+      if (Number.isFinite(buy) && buy > 0 && price <= buy) return { code: "KAUF", reason: `<= Kaufziel (${fmtEur(buy)})`, entry, riskFloor };
+      if (Number.isFinite(sell) && sell > 0 && price >= sell) return { code: "VERKAUF", reason: `>= Verkaufsziel (${fmtEur(sell)})`, entry, riskFloor };
+      return { code: "HALTEN", reason: item.position_text || "In Spanne", entry, riskFloor };
     }
 
-    function renderSymbolAndSignalViews(items) {
-      if (!els.signalLogicList || !els.symbolCompactGrid) return;
-      const activeAlerts = [];
+    function analyzeNewsContinuously(symbol, nowMs = Date.now()) {
+      const seenUrls = new Set();
+      const matching = (state.news || []).filter((n) => {
+        if (n.symbol !== symbol) return false;
+        const key = n.url || `${n.headline || n.title || ""}|${n.published_at || n.datetime || ""}`;
+        if (seenUrls.has(key)) return false;
+        seenUrls.add(key);
+        return true;
+      });
 
-      els.symbolCompactGrid.innerHTML = items.map((item) => {
+      const posRe = /\b(beat|beats|record|surge|surges|profit|growth|upgrade|backlog|contract|approval|profitable|gewinn|rekord|auftrag|wachstum)\b/i;
+      const negRe = /\b(tariff|tariffs|fine|lawsuit|miss|misses|loss|cut|cuts|downgrade|delay|recall|probe|warn|warning|zoll|zölle|klage|verlust|gewinnwarnung|verzögerung)\b/i;
+
+      let weightedScore = 0;
+      for (const n of matching) {
+        const pubMs = Date.parse(n.published_at || n.datetime || "");
+        const ageDays = Number.isFinite(pubMs) ? Math.max(0, (nowMs - pubMs) / 86400000) : 14;
+        const recencyWeight = Math.exp(-ageDays / 7);
+        const text = `${n.headline || ""} ${n.title || ""} ${n.summary || ""}`;
+        let raw = 0;
+        if (posRe.test(text)) raw += 1;
+        if (negRe.test(text)) raw -= 1;
+        weightedScore += raw * (0.4 + recencyWeight);
+      }
+
+      const rounded = Number(weightedScore.toFixed(1));
+      const tone = rounded >= 1.2 ? "positiv" : rounded <= -1.2 ? "kritisch" : "gemischt/neutral";
+      return { count: matching.length, score: rounded, tone, latest: matching[0] || null };
+    }
+
+    function buildLiveAssessment(item) {
+      const st = getSymbolState(item);
+      const w52Pos = Number(item.week52_pos_pct);
+      const riskLevel = String(item.report?.risk_level || "").toUpperCase();
+      const news = analyzeNewsContinuously(item.symbol);
+      const disruptor = state.disruptors.find((d) => d.symbol === item.symbol);
+
+      let trend = "Seitwärts / Gemischte News";
+      if (Number.isFinite(w52Pos)) {
+        if (w52Pos <= 25) trend = news.score <= -1.2 ? "Abwärtstrend + Gegenwind" : "Talzone / Bodenbildung prüfen";
+        else if (w52Pos >= 75) trend = news.score >= 1.2 ? "Aufwärtstrend / Hochzone" : "Überhitzt / Gegenwind";
+        else trend = news.score >= 1.2 ? "Leicht positiv" : news.score <= -1.2 ? "Vorsichtig / Konsolidierung" : "Konsolidierung";
+      }
+
+      let recommendation = "HALTEN (unverb.)";
+      if (st.code === "RISIKO") {
+        recommendation = "RISIKO PRÜFEN (unverb.)";
+      } else if (st.code === "KAUF") {
+        recommendation = (riskLevel.includes("HOCH") || w52Pos <= 25 || news.score <= -1.2)
+          ? "TEIL-TRANCHE / PRÜFEN (unverb.)"
+          : "KAUFZONE PRÜFEN (unverb.)";
+      } else if (st.code === "VERKAUF") {
+        recommendation = "GEWINNSICHERUNG PRÜFEN (unverb.)";
+      }
+
+      const prevMap = loadPreviousAssessments();
+      const prev = prevMap[item.symbol];
+      const signature = `${st.code}|${trend}|${recommendation}|${news.tone}`;
+      const changed = Boolean(prev && prev.signature !== signature);
+
+      const newsTag = news.count
+        ? `News (${news.count}, ${news.tone}, ${news.score > 0 ? "+" : ""}${news.score})`
+        : "Keine News";
+      const scoreTag = disruptor ? ` · Score ${disruptor.early_indicator_score}/100` : "";
+
+      return { trend, recommendation, newsTag, scoreTag, news, changed, prev, signature };
+    }
+
+    function renderSignalLogic(items) {
+      const alerts = [];
+      const nextSnapshot = {};
+
+      for (const item of items) {
         const st = getSymbolState(item);
-        const symInfo = SYMBOL_META[st.code] || SYMBOL_META.OFFEN;
-        if (st.code === "KAUF" || st.code === "VERKAUF" || st.code === "RISIKO") {
-          activeAlerts.push({ item, st, symInfo });
-        }
-        return `
-          <div style="padding:9px 11px;background:#1a2540;border:1px solid #2a3a5c;border-radius:8px;cursor:pointer;" data-jump-symbol="${escapeHtml(item.symbol)}">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <strong>${escapeHtml(symInfo.icon)} ${escapeHtml(item.symbol)}</strong>
-              <span class="status-pill status-${escapeHtml(st.code)}">${escapeHtml(symInfo.tag)}</span>
-            </div>
-            <div style="font-size:0.8rem;color:#cbd5e1;margin-top:3px;">${escapeHtml(item.name)} · ${escapeHtml(fmtEur(item.price_eur))}</div>
-            <div style="font-size:0.74rem;color:#94a3b8;margin-top:2px;">${escapeHtml(st.reason)}</div>
-          </div>
-        `;
-      }).join("");
-
-      if (els.signalSummaryMeta) {
-        els.signalSummaryMeta.textContent = `${activeAlerts.length} aktive Signal-Meldung(en) bei ${items.length} Titeln`;
-      }
-
-      if (!activeAlerts.length) {
-        els.signalLogicList.innerHTML = `<div style="padding:9px 11px;background:#1a2540;border-radius:8px;color:#94a3b8;font-size:0.84rem;">Aktuell liegen keine Titel auf KAUF-, VERKAUF- oder RISIKO-Signalen.</div>`;
-      } else {
-        els.signalLogicList.innerHTML = activeAlerts.map(({ item, st, symInfo }) => `
-          <div style="padding:9px 11px;background:#1a2540;border:1px solid #38bdf8;border-radius:8px;font-size:0.84rem;">
-            <strong>${escapeHtml(symInfo.icon)} ${escapeHtml(item.name)} (${escapeHtml(item.symbol)})</strong> · <span class="status-pill status-${escapeHtml(st.code)}">${escapeHtml(symInfo.tag)}</span> — ${escapeHtml(st.reason)} (${escapeHtml(fmtEur(item.price_eur))})
-          </div>
-        `).join("");
-
-        if ("Notification" in window && Notification.permission === "granted") {
-          const notified = getNotifiedMap();
-          const top = activeAlerts[0];
-          const key = `${top.item.symbol}:${top.st.code}:${Number(top.item.price_eur || 0).toFixed(2)}`;
-          if (!notified[key]) {
-            markNotified(key);
-            new Notification(`${top.symInfo.tag}: ${top.item.symbol}`, {
-              body: `${top.st.reason} (${fmtEur(top.item.price_eur)})`
-            });
-          }
+        const live = buildLiveAssessment(item);
+        nextSnapshot[item.symbol] = {
+          signature: live.signature,
+          code: st.code,
+          trend: live.trend,
+          recommendation: live.recommendation,
+          updatedAt: new Date().toISOString()
+        };
+        if (st.code === "KAUF" || st.code === "VERKAUF" || st.code === "RISIKO" || live.changed) {
+          alerts.push({ item, st, live });
         }
       }
 
-      for (const card of els.symbolCompactGrid.querySelectorAll("[data-jump-symbol]")) {
-        card.addEventListener("click", () => selectAsset(card.dataset.jumpSymbol));
+      savePreviousAssessments(nextSnapshot);
+      els.signalSummaryMeta.textContent = `${alerts.length} aktive/gekippte Meldung(en) bei ${items.length} Titeln`;
+
+      if (!alerts.length) {
+        els.signalLogicList.innerHTML = `<div class="news-item" style="color:var(--muted);">Aktuell keine KAUF-, VERKAUF-, RISIKO- oder Änderungs-Meldungen.</div>`;
+        return;
       }
+
+      els.signalLogicList.innerHTML = alerts.map(({ item, st, live }) => `
+        <div class="news-item" style="border-color:var(--accent);">
+          <strong>${SYMBOL_META[st.code]?.icon || "•"} ${escapeHtml(item.name)} (${escapeHtml(item.symbol)})</strong>
+          <div class="news-meta">
+            <span class="status-pill status-${escapeHtml(st.code)}">${escapeHtml(st.code)}</span>
+            ${live.changed ? `<span class="status-pill status-GEKIPPT">GEKIPPT</span>` : ""}
+            <span>${escapeHtml(st.reason)}</span>
+            <span>Trend: ${escapeHtml(live.trend)}</span>
+            <span>${escapeHtml(live.recommendation)}</span>
+            <span>${escapeHtml(live.newsTag)}${escapeHtml(live.scoreTag)}</span>
+          </div>
+        </div>
+      `).join("");
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        const top = alerts[0];
+        const key = `${top.item.symbol}:${top.st.code}:${Number(top.item.price_eur || 0).toFixed(2)}`;
+        if (!getNotifiedMap()[key]) {
+          markNotified(key);
+          new Notification(`${top.st.code}: ${top.item.symbol}`, { body: `${top.st.reason} · ${top.live.recommendation}` });
+        }
+      }
+    }
+
+    function renderExpandDrawer() {
+      const item = state.items.find((i) => i.symbol === state.expandedSymbol);
+      if (!item) { els.matrixLayout.classList.remove("expanded"); return; }
+      els.matrixLayout.classList.add("expanded");
+      const st = getSymbolState(item);
+      const live = buildLiveAssessment(item);
+      const r = item.report || {};
+
+      els.drawerTitle.textContent = `${item.name} (${item.symbol})`;
+      els.drawerSub.textContent = `Ausgeklappte Analyse · ${st.code}${live.changed ? " · GEKIPPT" : ""}`;
+      els.drawerContent.innerHTML = `
+        <div class="drawer-tile"><div class="lbl">Trend (inkl. News)</div><div class="val">${escapeHtml(live.trend)}</div></div>
+        <div class="drawer-tile"><div class="lbl">Empfehlung (unverb.)</div><div class="val">${escapeHtml(live.recommendation)}</div></div>
+        <div class="drawer-tile"><div class="lbl">Einstand / Risiko-Floor</div><div class="val">${escapeHtml(fmtEur(st.entry))} / ${escapeHtml(fmtEur(st.riskFloor))}</div></div>
+        <div class="drawer-tile"><div class="lbl">52W-Korridor</div><div class="val">${escapeHtml(fmtEur(item.week52_low_eur))} – ${escapeHtml(fmtEur(item.week52_high_eur))}</div></div>
+        <div class="drawer-tile"><div class="lbl">Bilanz / Risiko</div><div class="val">${escapeHtml(r.risk_level || "–")} · ${escapeHtml(r.volatility_1y_pct ?? "–")} %</div></div>
+        <div class="drawer-tile"><div class="lbl">News-Lage</div><div class="val">${escapeHtml(live.newsTag)}${escapeHtml(live.scoreTag)}</div></div>
+      `;
+      els.drawerThesis.innerHTML = `
+        <strong>Gesamtbild:</strong> ${escapeHtml(r.risk_details || item.investment_thesis || "Keine Detailnotiz.")}
+        ${live.news.latest ? `<div style="margin-top:6px;font-size:0.78rem;color:var(--muted);">Letzte Meldung: ${escapeHtml(live.news.latest.headline || live.news.latest.title || "")}</div>` : ""}
+      `;
     }
 
     function renderDeepAnalysisBox(item) {
-      if (!els.deepAnalysisBox || !item) return;
+      if (!item) return;
       const st = getSymbolState(item);
-      const symInfo = SYMBOL_META[st.code] || SYMBOL_META.OFFEN;
+      const live = buildLiveAssessment(item);
       const r = item.report || {};
-      const entryStr = Number.isFinite(st.entry) && st.entry > 0 ? fmtEur(st.entry) : "–";
-      const riskFloorStr = Number.isFinite(st.riskFloor) && st.riskFloor > 0 ? fmtEur(st.riskFloor) : "–";
-
       els.deepAnalysisBox.innerHTML = `
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;">
-          <div class="metric-tile"><div class="m-lbl">Signal &amp; Status</div><div class="m-val">${escapeHtml(symInfo.icon)} ${escapeHtml(symInfo.tag)} · ${escapeHtml(st.reason)}</div></div>
+        <div class="metrics-grid">
+          <div class="metric-tile"><div class="m-lbl">Signal &amp; Status</div><div class="m-val">${escapeHtml(st.code)} · ${escapeHtml(st.reason)}</div></div>
+          <div class="metric-tile"><div class="m-lbl">Trend &amp; Empfehlung (unverb.)</div><div class="m-val">${escapeHtml(live.trend)} · ${escapeHtml(live.recommendation)}</div></div>
           <div class="metric-tile"><div class="m-lbl">Kurs / Spanne</div><div class="m-val">${escapeHtml(fmtEur(item.price_eur))} (${escapeHtml(fmtEur(item.buy_target_eur))} – ${escapeHtml(fmtEur(item.sell_target_eur))})</div></div>
-          <div class="metric-tile"><div class="m-lbl">Einstand / Risiko-Schwelle</div><div class="m-val">${escapeHtml(entryStr)} / ${escapeHtml(riskFloorStr)}</div></div>
-          <div class="metric-tile"><div class="m-lbl">52-Wochen-Korridor</div><div class="m-val">${escapeHtml(fmtEur(item.week52_low_eur))} – ${escapeHtml(fmtEur(item.week52_high_eur))} (${escapeHtml(item.week52_pos_pct ?? "–")} %)</div></div>
-          <div class="metric-tile"><div class="m-lbl">Risiko &amp; Schwankung</div><div class="m-val">${escapeHtml(r.risk_level || "–")} · ${escapeHtml(r.volatility_1y_pct ?? "–")} %</div></div>
+          <div class="metric-tile"><div class="m-lbl">Risiko &amp; News-Score</div><div class="m-val">${escapeHtml(r.risk_level || "–")} · ${escapeHtml(live.newsTag)}</div></div>
         </div>
       `;
     }
 
-    function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function fmtEur(v) {
-      if (v === null || v === undefined || !Number.isFinite(Number(v))) return "–";
-      return `${Number(v).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
-    }
-
-    function fmtPct(v) {
-      if (v === null || v === undefined || !Number.isFinite(Number(v))) return "–";
-      const n = Number(v);
-      return `${n > 0 ? "+" : ""}${n.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
-    }
-
-    function fmtDate(iso) {
-      if (!iso) return "–";
-      const d = new Date(iso);
-      return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-    }
-
-    function formatCategoryLabel(category) {
-      const map = {
-        EIGENES_DEPOT: "Mein ETF",
-        SPARPLAN: "Sparplan",
-        EINZELAKTIE: "Einzelaktie",
-        THEMEN_ETF: "Themen-ETF",
-        KRYPTO: "Krypto"
-      };
-      return map[category] || category || "Asset";
-    }
-
-    function isEtfItem(item) {
-      return item?.category === "THEMEN_ETF" || item?.category === "EIGENES_DEPOT";
-    }
-
-    function formatAssetCode(item) {
-      const parts = [];
-      if (item.symbol) parts.push(item.symbol);
-      if (item.wkn) parts.push(`WKN ${item.wkn}`);
-      if (item.isin) parts.push(`ISIN ${item.isin}`);
-      return parts.join(" · ");
-    }
-
-    function formatAssetTitleWithId(item) {
-      const code = formatAssetCode(item);
-      return code ? `${item.name} (${code})` : item.name;
-    }
-
-    function formatAssetClassNote(item) {
-      if (item.category === "THEMEN_ETF" || item.category === "EIGENES_DEPOT") {
-        return "ETF-Struktur: Bewertung über Kurskorridor, Spanne & Themen-/Indexfokus statt Einzelbilanz.";
-      }
-      if (item.category === "EINZELAKTIE") {
-        return "Einzelaktie: Bewertung über Kauf-/Verkaufsziel, 52-Wochen-Korridor, Bilanz & Risikoanalyse.";
-      }
-      if (item.category === "KRYPTO") {
-        return "Krypto-Position: Hohe Volatilität beachten, Fokus auf Kursziele und Spanne.";
-      }
-      return "";
-    }
-
-    function chartOpts(unit) {
-      return {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: "index", intersect: false },
-        plugins: {
-          legend: { labels: { color: "#cbd5e1", boxWidth: 14 } },
-          tooltip: {
-            callbacks: {
-              label: (ctx) => {
-                const val = ctx.parsed?.y;
-                if (val === null || val === undefined || !Number.isFinite(Number(val))) return `${ctx.dataset.label}: –`;
-                const formatted = Number(val).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-                return `${ctx.dataset.label}: ${formatted} ${unit}`;
-              }
-            }
-          }
-        },
-        scales: {
-          x: { ticks: { color: "#94a3b8", maxTicksLimit: 10 }, grid: { color: "rgba(148,163,184,0.1)" } },
-          y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.12)" } }
+    function getFilteredItems() {
+      return state.items.filter((item) => {
+        if (state.catFilter !== "ALL" && item.category !== state.catFilter) return false;
+        if (state.statusFilter !== "ALL" && item.action_status !== state.statusFilter) return false;
+        if (state.search) {
+          const hay = `${item.name} ${item.symbol} ${item.wkn || ""} ${item.isin || ""}`.toLowerCase();
+          if (!hay.includes(state.search.toLowerCase())) return false;
         }
-      };
+        return true;
+      });
+    }
+
+    function renderTable() {
+      const rows = getFilteredItems();
+      if (!rows.length) { els.assetTableBody.innerHTML = `<tr><td colspan="8">Keine passenden Titel.</td></tr>`; return; }
+
+      els.assetTableBody.innerHTML = rows.map((item) => {
+        const st = getSymbolState(item);
+        const live = buildLiveAssessment(item);
+        const isExpanded = state.expandedSymbol === item.symbol;
+        const subId = [item.symbol, item.wkn ? `WKN ${item.wkn}` : "", item.isin ? `ISIN ${item.isin}` : ""].filter(Boolean).join(" · ");
+
+        return `
+          <tr data-symbol="${escapeHtml(item.symbol)}" class="${item.symbol === state.selectedSymbol ? "selected-row" : ""}">
+            <td><button type="button" class="plus-btn ${isExpanded ? "active" : ""}" data-expand="${escapeHtml(item.symbol)}">${isExpanded ? "−" : "+"}</button></td>
+            <td>
+              <span class="status-pill status-${escapeHtml(st.code)}">${escapeHtml(st.code)}</span>
+              ${live.changed ? `<div style="margin-top:3px;"><span class="status-pill status-GEKIPPT">GEKIPPT</span></div>` : ""}
+            </td>
+            <td><strong>${escapeHtml(item.name)}</strong><div style="font-size:0.72rem;color:var(--muted)">${escapeHtml(subId)}</div></td>
+            <td>${fmtEur(item.price_eur)}</td>
+            <td>${fmtEur(item.buy_target_eur)} – ${fmtEur(item.sell_target_eur)}</td>
+            <td style="white-space:normal;min-width:140px;">${escapeHtml(live.trend)}<div style="font-size:0.72rem;color:var(--muted)">${escapeHtml(live.newsTag)}</div></td>
+            <td style="white-space:normal;min-width:155px;">${escapeHtml(live.recommendation)}</td>
+            <td>${escapeHtml(item.report?.risk_level || "–")}</td>
+          </tr>
+        `;
+      }).join("");
+
+      for (const btn of els.assetTableBody.querySelectorAll("button[data-expand]")) {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const sym = btn.dataset.expand;
+          state.expandedSymbol = state.expandedSymbol === sym ? null : sym;
+          selectAsset(sym);
+          renderExpandDrawer();
+        });
+      }
+      for (const tr of els.assetTableBody.querySelectorAll("tr[data-symbol]")) {
+        tr.addEventListener("click", () => selectAsset(tr.dataset.symbol));
+      }
     }
 
     function showError(msg) {
-      if (!msg) {
-        els.errorBanner.textContent = "";
-        els.errorBanner.classList.remove("visible");
-        return;
-      }
+      if (!msg) { els.errorBanner.textContent = ""; els.errorBanner.classList.remove("visible"); return; }
       els.errorBanner.textContent = msg;
       els.errorBanner.classList.add("visible");
     }
 
-    async function loadDashboard() {
+    async function syncQuotesWithFallback() {
+      const res = await fetch(`${WORKER_BASE}/sync-quotes`, { method: "POST" });
+      if (res.ok) return;
+      for (let batch = 0; batch < 3; batch++) {
+        await fetch(`${WORKER_BASE}/sync-quotes?batch=${batch}&limit=12`, { method: "POST" }).catch(() => null);
+      }
+    }
+
+    async function syncAllAndReassess() {
       showError("");
-      els.reloadBtn.disabled = true;
-      els.statusLine.textContent = "Lade Analyse-Daten …";
+      els.syncAllBtn.disabled = true;
+      els.statusLine.textContent = "Aktualisiere Kurse, News & Disruptoren …";
+      try {
+        await syncQuotesWithFallback();
+        els.statusLine.textContent = "Lade aktuelle Nachrichten …";
+        await fetch(`${WORKER_BASE}/sync-news`, { method: "POST" }).catch(() => null);
+        state.historyCache.clear();
+        await Promise.all([loadDashboard(true), loadDisruptors(true)]);
+        els.statusLine.textContent = `Komplett aktualisiert & neu bewertet · Stand: ${fmtDate(new Date().toISOString())}`;
+      } catch (err) {
+        showError(`Gesamt-Update fehlgeschlagen: ${err.message}`);
+      } finally {
+        els.syncAllBtn.disabled = false;
+      }
+    }
+
+    async function loadDashboard(skipStatus = false) {
+      showError("");
+      if (!skipStatus) els.statusLine.textContent = "Lade Analyse-Daten …";
       try {
         const res = await fetch(`${WORKER_BASE}/dashboard`);
         const data = await res.json();
@@ -841,88 +887,25 @@
         state.news = data.news || [];
         state.fx = data.fx || { usd_to_eur: 0.92 };
 
-        els.statusLine.textContent = `${state.items.length} Titel · 1 USD = ${state.fx.usd_to_eur.toFixed(4)} EUR · Stand: ${fmtDate(new Date().toISOString())}`;
-        renderKpis(data.counts || {});
-        renderSymbolAndSignalViews(state.items);
+        if (!skipStatus) {
+          els.statusLine.textContent = `${state.items.length} Titel · 1 USD = ${state.fx.usd_to_eur.toFixed(4)} EUR · Stand: ${fmtDate(new Date().toISOString())}`;
+        }
+        const a2 = state.items.find((i) => i.symbol === "XAIX.DE");
+        if (a2) {
+          els.kpiA2Price.textContent = fmtEur(a2.price_eur);
+          els.kpiA2Meta.textContent = `${a2.action_status} · ${a2.position_text}`;
+        }
+        els.kpiBuy.textContent = data.counts?.buy ?? 0;
+        els.kpiHold.textContent = data.counts?.hold ?? 0;
+        els.kpiSell.textContent = data.counts?.sell ?? 0;
+
+        renderSignalLogic(state.items);
         renderTable();
+        renderExpandDrawer();
         await selectAsset(state.selectedSymbol);
         renderGlobalNews();
       } catch (err) {
         showError(`Dashboard-Abruf fehlgeschlagen: ${err.message}`);
-        els.statusLine.textContent = "Fehler beim Laden";
-      } finally {
-        els.reloadBtn.disabled = false;
-      }
-    }
-
-    function renderKpis(counts) {
-      const a2 = state.items.find((i) => i.symbol === "XAIX.DE");
-      if (a2) {
-        els.kpiA2Price.textContent = fmtEur(a2.price_eur);
-        els.kpiA2Meta.textContent = `${a2.action_status} · ${a2.position_text}`;
-      }
-      els.kpiBuy.textContent = counts.buy ?? 0;
-      els.kpiHold.textContent = counts.hold ?? 0;
-      els.kpiSell.textContent = counts.sell ?? 0;
-    }
-
-    function getFilteredItems() {
-      return state.items.filter((item) => {
-        if (state.catFilter !== "ALL" && item.category !== state.catFilter) return false;
-        if (state.statusFilter !== "ALL" && item.action_status !== state.statusFilter) return false;
-        if (state.search) {
-          const hay = `${item.name} ${item.symbol} ${item.wkn || ""} ${item.isin || ""} ${item.category || ""}`.toLowerCase();
-          if (!hay.includes(state.search.toLowerCase())) return false;
-        }
-        return true;
-      });
-    }
-
-    function renderTable() {
-      const rows = getFilteredItems();
-      if (!rows.length) {
-        els.assetTableBody.innerHTML = `<tr><td colspan="8">Keine passenden Titel für diesen Filter.</td></tr>`;
-        return;
-      }
-
-      els.assetTableBody.innerHTML = rows.map((item) => {
-        const origHint = item.latest_currency !== "EUR" && item.latest_price
-          ? `<div style="font-size:0.72rem;color:var(--muted)">${item.latest_price.toFixed(2)} ${escapeHtml(item.latest_currency)}</div>`
-          : "";
-        const w52Text = item.week52_low_eur && item.week52_high_eur
-          ? `${item.week52_low_eur.toFixed(2)} – ${item.week52_high_eur.toFixed(2)} €<div style="font-size:0.72rem;color:var(--muted)">Position: ${item.week52_pos_pct ?? "–"} %</div>`
-          : "–";
-
-        const etfMode = isEtfItem(item);
-        const growthRaw = etfMode
-          ? (item.report?.forecast_growth_text || `${formatCategoryLabel(item.category)} · Kurskorridor`)
-          : (item.report?.forecast_growth_text || "–");
-        const growthShort = escapeHtml(growthRaw.slice(0, 38)) + (growthRaw.length > 38 ? "…" : "");
-
-        const riskShort = item.report?.risk_level
-          ? `${escapeHtml(item.report.risk_level)}<div style="font-size:0.72rem;color:var(--muted)">Schwankung ${item.report.volatility_1y_pct ?? "–"} %</div>`
-          : (etfMode ? `ETF<div style="font-size:0.72rem;color:var(--muted)">${escapeHtml(formatCategoryLabel(item.category))}</div>` : "–");
-
-        const subId = [item.symbol, item.wkn ? `WKN ${item.wkn}` : "", item.isin ? `ISIN ${item.isin}` : "", formatCategoryLabel(item.category)]
-          .filter(Boolean)
-          .join(" · ");
-
-        return `
-          <tr data-symbol="${escapeHtml(item.symbol)}" class="${item.symbol === state.selectedSymbol ? "selected-row" : ""}">
-            <td><span class="status-pill status-${escapeHtml(item.action_status)}">${escapeHtml(item.action_status)}</span></td>
-            <td><strong>${escapeHtml(item.name)}</strong><div style="font-size:0.72rem;color:var(--muted)">${escapeHtml(subId)}</div></td>
-            <td>${fmtEur(item.price_eur)}${origHint}</td>
-            <td>${fmtEur(item.buy_target_eur)} – ${fmtEur(item.sell_target_eur)}</td>
-            <td style="white-space:normal;min-width:155px;font-size:0.8rem;">${escapeHtml(item.position_text)}</td>
-            <td>${w52Text}</td>
-            <td style="white-space:normal;max-width:180px;font-size:0.8rem;">${growthShort}</td>
-            <td>${riskShort}</td>
-          </tr>
-        `;
-      }).join("");
-
-      for (const tr of els.assetTableBody.querySelectorAll("tr[data-symbol]")) {
-        tr.addEventListener("click", () => selectAsset(tr.dataset.symbol));
       }
     }
 
@@ -933,553 +916,165 @@
       renderTable();
       renderDeepAnalysisBox(item);
 
-      const categoryLabel = formatCategoryLabel(item.category);
-      const idExtras = [item.wkn ? `WKN ${item.wkn}` : "", item.isin ? `ISIN ${item.isin}` : ""]
-        .filter(Boolean)
-        .join(" · ");
-      const priceText = Number.isFinite(Number(item.price_eur)) ? ` · Kurs: ${fmtEur(item.price_eur)}` : "";
-
-      els.detailTitle.textContent = formatAssetTitleWithId(item);
-      els.detailSubtitle.textContent = `${categoryLabel}${idExtras ? " · " + idExtras : ""}${priceText} · Stand: ${fmtDate(item.price_fetched_at)} · Status: ${item.action_status} (${item.position_text})`;
-      els.detailThesis.textContent = [item.investment_thesis, formatAssetClassNote(item)].filter(Boolean).join(" — ");
-
-      const localPos = getLocalPositions()[item.symbol] || {};
+      const pos = getLocalPositions()[item.symbol] || {};
+      els.detailTitle.textContent = `${item.name} (${item.symbol})`;
+      els.detailSubtitle.textContent = `Kurs: ${fmtEur(item.price_eur)} · Stand: ${fmtDate(item.price_fetched_at)}`;
+      els.detailThesis.textContent = item.investment_thesis || "";
       els.inputBuy.value = item.buy_target_eur ?? "";
       els.inputSell.value = item.sell_target_eur ?? "";
-      els.inputEntry.value = localPos.entryPrice ?? "";
-      els.inputRiskFloor.value = localPos.riskFloor ?? "";
+      els.inputEntry.value = pos.entryPrice ?? "";
+      els.inputRiskFloor.value = pos.riskFloor ?? "";
       els.inputNote.value = item.target_note || "";
-      els.syncFundBtn.style.display = item.quote_provider === "finnhub" && !isEtfItem(item) ? "inline-block" : "none";
 
-      loadDualQuote(item.symbol);
-      renderReportAndRisk(item);
-      renderAssetNews(item.symbol);
+      const r = item.report;
+      els.riskBadge.textContent = `Risiko: ${r?.risk_level || "–"}`;
+      els.riskDetailBox.textContent = r?.risk_details || "Keine detaillierte Risikoanalyse hinterlegt.";
+      els.reportMetrics.innerHTML = r ? [
+        ["Umsatz / Zeitraum", `${r.revenue_text || "–"} (${r.period || "–"})`],
+        ["Prognose / Wachstum", r.forecast_growth_text || "–"],
+        ["Schwankung 1J", `${r.volatility_1y_pct ?? "–"} %`],
+        ["Bilanz", r.balance_sheet_text || "–"]
+      ].map(([l, v]) => `<div class="metric-tile"><div class="m-lbl">${escapeHtml(l)}</div><div class="m-val">${escapeHtml(v)}</div></div>`).join("") : "";
+      els.reportNotes.textContent = r?.report_notes || "";
+
+      renderNewsList(els.assetNewsList, (state.news || []).filter((n) => n.symbol === item.symbol).slice(0, 6));
+      await loadDualQuote(item.symbol);
       await renderHistoryAndSlices(item);
     }
 
-    function renderReportAndRisk(item) {
-      const r = item.report;
-      if (!r && isEtfItem(item)) {
-        els.riskBadge.textContent = `ETF · ${formatCategoryLabel(item.category)}`;
-        els.riskDetailBox.innerHTML = `<strong>ETF-Einordnung (${escapeHtml(formatAssetTitleWithId(item))}):</strong> Für ETFs stehen Kurskorridor, Kauf-/Verkaufsspanne und Jahresscheiben im Vordergrund; einzelne Unternehmens-Bilanzkennzahlen sind nicht hinterlegt.`;
-        els.reportMetrics.innerHTML = "";
-        els.reportNotes.textContent = "";
-        return;
-      }
-
-      if (!r) {
-        els.riskBadge.textContent = "Risiko: –";
-        els.riskDetailBox.textContent = "Keine detaillierte Risikoanalyse hinterlegt.";
-        els.reportMetrics.innerHTML = "";
-        els.reportNotes.textContent = "";
-        return;
-      }
-
-      els.riskBadge.textContent = `Risiko: ${r.risk_level || "–"}`;
-      els.riskDetailBox.innerHTML = `<strong>Risikoanalyse (Stand 13.12.2026):</strong> ${escapeHtml(r.risk_details || "–")}`;
-
-      const w52Str = item.week52_low_eur && item.week52_high_eur
-        ? `${fmtEur(item.week52_low_eur)} – ${fmtEur(item.week52_high_eur)} (${item.week52_pos_pct ?? "–"} %)`
-        : "–";
-
-      const tiles = isEtfItem(item)
-        ? [
-            ["52-Wochen-Korridor (Orientierung)", w52Str],
-            ["Kategorie / Struktur", `${formatCategoryLabel(item.category)} · ${r.forecast_growth_text || "ETF"}`],
-            ["1J-Schwankung / Max. Verlust", `${r.volatility_1y_pct ?? "–"} % · Max. Verlust ${r.max_drawdown_pct ?? "–"} %`],
-            ["Berichtszeitraum & Basis", `${r.period || "–"} · ${r.revenue_text || "ETF-Daten"}`]
-          ]
-        : [
-            ["52-Wochen-Korridor (Orientierung)", w52Str],
-            ["Wachstumsprognose", r.forecast_growth_text || "–"],
-            ["1J-Schwankung / Max. Verlust", `${r.volatility_1y_pct ?? "–"} % · Max. Verlust ${r.max_drawdown_pct ?? "–"} %`],
-            ["Berichtszeitraum & Umsatz", `${r.period || "–"} · ${r.revenue_text || "–"}`],
-            ["Op. Marge / Jahreswachstum", `${r.op_margin_pct ?? "–"} % · YoY ${r.revenue_yoy_pct ?? "–"} %`],
-            ["Freier Geldzufluss", r.fcf_text || "–"],
-            ["Bilanz / Verschuldung", r.balance_sheet_text || "–"],
-            ["KGV / Erwartetes KGV", `${r.pe_ratio ?? "–"} / ${r.forward_pe ?? "–"}`]
-          ];
-
-      els.reportMetrics.innerHTML = tiles.map(([lbl, val]) => `
-        <div class="metric-tile">
-          <div class="m-lbl">${escapeHtml(lbl)}</div>
-          <div class="m-val">${escapeHtml(val)}</div>
-        </div>
-      `).join("");
-      els.reportNotes.textContent = `${r.fiscal_year_summary || ""} — ${r.report_notes || ""}`;
+    async function loadDualQuote(symbol) {
+      try {
+        const res = await fetch(`${WORKER_BASE}/dual-quote?symbol=${encodeURIComponent(symbol)}`);
+        const d = await res.json();
+        if (!res.ok || !d.ok) return;
+        document.getElementById("dqUs").textContent = d.usQuote ? `${fmtEur(d.usQuote.price_eur)} (${d.usQuote.price.toFixed(2)} ${d.usQuote.currency})` : "–";
+        document.getElementById("dqEu").textContent = d.euQuote ? `${fmtEur(d.euQuote.price)} (${d.euQuote.symbol})` : "Kein DE-Kürzel";
+        document.getElementById("dqSpread").textContent = d.deviation?.diff_eur !== undefined ? `${d.deviation.diff_eur.toFixed(2)} € (${d.deviation.spread_pct}%)` : "–";
+        document.getElementById("dqSession").textContent = d.sessionHint || "–";
+      } catch {}
     }
 
     async function getHistoryData(symbol) {
-      if (state.historyCache.has(symbol)) {
-        return state.historyCache.get(symbol);
-      }
+      if (state.historyCache.has(symbol)) return state.historyCache.get(symbol);
       const res = await fetch(`${WORKER_BASE}/history?symbol=${encodeURIComponent(symbol)}`);
       const json = await res.json();
-      if (!res.ok || !json.ok) {
-        throw new Error(json.error || `HTTP ${res.status}`);
-      }
+      if (!res.ok || !json.ok) throw new Error(json.error || `HTTP ${res.status}`);
       state.historyCache.set(symbol, json);
       return json;
-    }
-
-    async function renderSnapshotChart(item) {
-      try {
-        const res = await fetch(`${WORKER_BASE}/snapshots?symbol=${encodeURIComponent(item.symbol)}&limit=60`);
-        const json = await res.json();
-        const rows = Array.isArray(json.data) ? [...json.data].reverse() : [];
-
-        const usdToEur = Number(state.fx?.usd_to_eur) || 0.92;
-        const hkdToEur = usdToEur / 7.78;
-
-        const labels = [];
-        const values = [];
-
-        for (const s of rows) {
-          const p = Number(s.price);
-          if (!Number.isFinite(p) || p <= 0) continue;
-          const cur = String(s.currency || item.currency || "USD").toUpperCase();
-          const fx = cur === "EUR" ? 1 : cur === "HKD" ? hkdToEur : usdToEur;
-          labels.push(fmtDate(s.fetched_at));
-          values.push(Number((p * fx).toFixed(2)));
-        }
-
-        if (!values.length && Number.isFinite(Number(item.price_eur))) {
-          labels.push(fmtDate(item.price_fetched_at) || "Aktuell");
-          values.push(Number(Number(item.price_eur).toFixed(2)));
-        }
-
-        state.chart = new Chart(els.detailChart, {
-          type: "line",
-          data: {
-            labels,
-            datasets: [{
-              label: `${formatAssetTitleWithId(item)} (15-Min-Werte in EUR)`,
-              data: values,
-              borderColor: "#38bdf8",
-              backgroundColor: "rgba(56,189,248,0.14)",
-              borderWidth: 2,
-              pointRadius: 2.5,
-              fill: true,
-              tension: 0.15
-            }]
-          },
-          options: chartOpts("€")
-        });
-      } catch {
-        els.yearSliceHint.textContent = "Keine 15-Min-Snapshots verfügbar.";
-      }
     }
 
     async function renderHistoryAndSlices(item) {
       if (state.chart) { state.chart.destroy(); state.chart = null; }
       if (state.yearChart) { state.yearChart.destroy(); state.yearChart = null; }
-
-      if (state.range === "SNAPS") {
-        els.periodStrip.innerHTML = `<div class="period-chip"><div class="p-lbl">Aktueller Kurs</div><div class="p-val">${escapeHtml(fmtEur(item.price_eur))}</div></div>`;
-        await renderSnapshotChart(item);
-        return;
-      }
-
-      els.yearSliceHint.textContent = `Lade Historie seit Beginn für ${formatAssetTitleWithId(item)} …`;
       try {
         const hist = await getHistoryData(item.symbol);
-        const cmpHist = state.compareSymbol && state.compareSymbol !== item.symbol
-          ? await getHistoryData(state.compareSymbol).catch(() => null)
-          : null;
-
         const p = hist.periods || {};
         els.periodStrip.innerHTML = [
-          ["Seit Beginn (" + (hist.sinceDate || "–") + ")", fmtPct(p.maxPct)],
-          ["5 Jahre", fmtPct(p.y5Pct)],
-          ["3 Jahre", fmtPct(p.y3Pct)],
-          ["1 Jahr", fmtPct(p.y1Pct)],
-          ["2026 (Lfd. Jahr)", fmtPct(p.ytdPct)]
-        ].map(([lbl, val]) => `
-          <div class="period-chip">
-            <div class="p-lbl">${escapeHtml(lbl)}</div>
-            <div class="p-val">${escapeHtml(val)}</div>
-          </div>
-        `).join("");
+          ["Beginn", fmtPct(p.maxPct)], ["5J", fmtPct(p.y5Pct)], ["3J", fmtPct(p.y3Pct)], ["1J", fmtPct(p.y1Pct)], ["2026", fmtPct(p.ytdPct)]
+        ].map(([l, v]) => `<div class="period-chip"><div class="p-lbl">${l}</div><div class="p-val">${v}</div></div>`).join("");
 
-        renderMainHistoryChart(item, hist, cmpHist);
-        renderYearSlices(hist, cmpHist);
-      } catch (err) {
-        els.periodStrip.innerHTML = "";
-        els.yearSliceHint.textContent = `Historie nicht verfügbar (${err.message}). Zeige aktuelle Kursdaten.`;
-        await renderSnapshotChart(item);
-      }
-    }
-
-    function filterSeriesByRange(series, range) {
-      if (!series.length || range === "MAX") return series;
-      const weeks = range === "5Y" ? 260 : range === "3Y" ? 156 : 52;
-      return series.slice(Math.max(0, series.length - weeks));
-    }
-
-    function renderMainHistoryChart(item, hist, cmpHist) {
-      const slice = filterSeriesByRange(hist.series || [], state.range);
-      const labels = slice.map((pt) => pt.date);
-
-      const datasets = [];
-      if (cmpHist) {
-        const base = slice[0]?.close || 1;
-        const mainPct = slice.map((pt) => Number((((pt.close - base) / base) * 100).toFixed(2)));
-
-        const cmpMap = new Map((cmpHist.series || []).map((pt) => [pt.date, pt.close]));
-        let cmpBase = null;
-        const cmpPct = slice.map((pt) => {
-          const val = cmpMap.get(pt.date);
-          if (val === undefined) return null;
-          if (cmpBase === null) cmpBase = val;
-          return Number((((val - cmpBase) / cmpBase) * 100).toFixed(2));
-        });
-
-        datasets.push({
-          label: `${item.symbol} (%)`,
-          data: mainPct,
-          borderColor: "#38bdf8",
-          backgroundColor: "rgba(56,189,248,0.12)",
-          borderWidth: 2,
-          pointRadius: 0,
-          fill: true,
-          tension: 0.15
-        });
-        datasets.push({
-          label: `${cmpHist.symbol} (%)`,
-          data: cmpPct,
-          borderColor: "#818cf8",
-          borderWidth: 2,
-          pointRadius: 0,
-          spanGaps: true,
-          tension: 0.15
-        });
-
+        const fx = hist.currency === "EUR" ? 1 : state.fx.usd_to_eur;
+        const series = hist.series || [];
         state.chart = new Chart(els.detailChart, {
           type: "line",
-          data: { labels, datasets },
-          options: chartOpts("%")
+          data: {
+            labels: series.map((pt) => pt.date),
+            datasets: [{ label: `${item.symbol} (ca. EUR)`, data: series.map((pt) => Number((pt.close * fx).toFixed(2))), borderColor: "#38bdf8", tension: 0.15, pointRadius: 0 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#cbd5e1" } } } }
         });
-        return;
-      }
 
-      const fx = hist.currency === "EUR" ? 1 : hist.currency === "HKD" ? state.fx.usd_to_eur / 7.78 : state.fx.usd_to_eur;
-      const valuesEur = slice.map((pt) => Number((pt.close * fx).toFixed(2)));
-      datasets.push({
-        label: `${formatAssetTitleWithId(item)} (ca. EUR)`,
-        data: valuesEur,
-        borderColor: "#38bdf8",
-        backgroundColor: "rgba(56,189,248,0.14)",
-        borderWidth: 2,
-        pointRadius: 0,
-        fill: true,
-        tension: 0.15
-      });
-
-      if (item.buy_target_eur) {
-        datasets.push({
-          label: "Soll-Kauf",
-          data: slice.map(() => item.buy_target_eur),
-          borderColor: "#94a3b8",
-          borderDash: [5, 5],
-          borderWidth: 1.3,
-          pointRadius: 0
+        const years = hist.years || [];
+        els.yearSliceHint.textContent = `${years.length} Jahresscheiben für ${hist.symbol}`;
+        const asc = [...years].reverse();
+        state.yearChart = new Chart(els.yearBarChart, {
+          type: "bar",
+          data: { labels: asc.map((y) => String(y.year)), datasets: [{ label: "Jahresrendite (%)", data: asc.map((y) => y.returnPct), backgroundColor: "rgba(56,189,248,0.7)" }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#cbd5e1" } } } }
         });
+        els.yearTableBody.innerHTML = years.map((y) => `<tr><td>${y.year}</td><td>${y.start}</td><td>${y.end}</td><td>${fmtPct(y.returnPct)}</td><td>${y.low}</td><td>${y.high}</td><td>${fmtPct(y.maxDrawdownPct)}</td><td>–</td></tr>`).join("");
+      } catch {
+        els.yearSliceHint.textContent = "Historie aktuell nicht verfügbar.";
       }
-      if (item.sell_target_eur) {
-        datasets.push({
-          label: "Soll-Verkauf",
-          data: slice.map(() => item.sell_target_eur),
-          borderColor: "#818cf8",
-          borderDash: [3, 4],
-          borderWidth: 1.3,
-          pointRadius: 0
-        });
-      }
-
-      state.chart = new Chart(els.detailChart, {
-        type: "line",
-        data: { labels, datasets },
-        options: chartOpts("€")
-      });
-    }
-
-    function renderYearSlices(hist, cmpHist) {
-      const years = hist.years || [];
-      const cmpMap = new Map((cmpHist?.years || []).map((y) => [y.year, y.returnPct]));
-
-      els.yearSliceHint.textContent = `${years.length} Jahresscheiben für ${hist.symbol} (Währung: ${hist.currency}, dividenden- und splitbereinigt seit ${hist.sinceDate})`;
-
-      const ascYears = [...years].reverse();
-      const barDatasets = [
-        {
-          label: `${hist.symbol} Jahresrendite (%)`,
-          data: ascYears.map((y) => y.returnPct),
-          backgroundColor: ascYears.map((y) => (y.returnPct >= 0 ? "rgba(56, 189, 248, 0.72)" : "rgba(148, 163, 184, 0.45)")),
-          borderColor: "#38bdf8",
-          borderWidth: 1
-        }
-      ];
-
-      if (cmpHist) {
-        barDatasets.push({
-          label: `${cmpHist.symbol} Jahresrendite (%)`,
-          data: ascYears.map((y) => cmpMap.get(y.year) ?? null),
-          backgroundColor: "rgba(129, 140, 248, 0.65)",
-          borderColor: "#818cf8",
-          borderWidth: 1
-        });
-      }
-
-      state.yearChart = new Chart(els.yearBarChart, {
-        type: "bar",
-        data: { labels: ascYears.map((y) => String(y.year)), datasets: barDatasets },
-        options: chartOpts("%")
-      });
-
-      els.yearTableBody.innerHTML = years.map((y) => {
-        const cmpVal = cmpHist ? fmtPct(cmpMap.get(y.year)) : "–";
-        return `
-          <tr>
-            <td><strong>${y.year}</strong></td>
-            <td>${Number(y.start).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${escapeHtml(hist.currency)}</td>
-            <td>${Number(y.end).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${escapeHtml(hist.currency)}</td>
-            <td>${fmtPct(y.returnPct)}</td>
-            <td>${Number(y.low).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${escapeHtml(hist.currency)}</td>
-            <td>${Number(y.high).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${escapeHtml(hist.currency)}</td>
-            <td>${fmtPct(y.maxDrawdownPct)}</td>
-            <td>${escapeHtml(cmpVal)}</td>
-          </tr>
-        `;
-      }).join("");
     }
 
     function renderNewsList(container, list) {
-      if (!list || !list.length) {
-        container.innerHTML = `<div class="news-item"><span style="color:var(--muted);font-size:0.82rem;">Keine Meldungen vorhanden.</span></div>`;
-        return;
-      }
+      if (!list.length) { container.innerHTML = `<div class="news-item" style="color:var(--muted);">Keine Meldungen.</div>`; return; }
       container.innerHTML = list.map((n) => `
         <div class="news-item">
           <a href="${escapeHtml(n.url || "#")}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.headline || n.title || "Meldung")}</a>
-          <div class="news-meta">
-            <span>${escapeHtml(n.symbol || "")}</span>
-            <span>${escapeHtml(n.source || "")}</span>
-            <span>${fmtDate(n.published_at || n.datetime)}</span>
-          </div>
+          <div class="news-meta"><span>${escapeHtml(n.symbol || "")}</span><span>${escapeHtml(n.source || "")}</span><span>${fmtDate(n.published_at || n.datetime)}</span></div>
         </div>
       `).join("");
     }
 
-    function renderAssetNews(symbol) {
-      const filtered = (state.news || []).filter((n) => n.symbol === symbol).slice(0, 6);
-      renderNewsList(els.assetNewsList, filtered);
-    }
+    function renderGlobalNews() { renderNewsList(els.globalNewsList, (state.news || []).slice(0, 20)); }
 
-    function renderGlobalNews() {
-      renderNewsList(els.globalNewsList, (state.news || []).slice(0, 20));
-    }
-
-    async function loadDualQuote(symbol) {
-      const setTxt = (id, val) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = val;
-      };
-      setTxt("dqUs", "Lade …");
-      setTxt("dqEu", "–");
-      setTxt("dqSpread", "–");
-      setTxt("dqSession", "–");
-
-      try {
-        const res = await fetch(`${WORKER_BASE}/dual-quote?symbol=${encodeURIComponent(symbol)}`);
-        const d = await res.json();
-        if (!res.ok || !d.ok) throw new Error(d.error || "Kein Dual-Kurs");
-
-        setTxt("dqUs", d.usQuote ? `${fmtEur(d.usQuote.price_eur)} (${d.usQuote.price.toFixed(2)} ${d.usQuote.currency})` : "–");
-        setTxt("dqEu", d.euQuote ? `${fmtEur(d.euQuote.price)} (${d.euQuote.symbol})` : "Kein DE-Kürzel hinterlegt");
-        setTxt(
-          "dqSpread",
-          d.deviation?.diff_eur !== null && d.deviation?.diff_eur !== undefined
-            ? `${d.deviation.diff_eur > 0 ? "+" : ""}${d.deviation.diff_eur.toFixed(2)} € (${d.deviation.spread_pct > 0 ? "+" : ""}${d.deviation.spread_pct}%)`
-            : "–"
-        );
-        setTxt("dqSession", d.sessionHint || "–");
-      } catch {
-        setTxt("dqUs", "Fehler");
-      }
-    }
-
-    async function loadDisruptors() {
+    async function loadDisruptors(silent = false) {
       const tbody = document.getElementById("disruptorsBody");
-      if (!tbody) return;
-      tbody.innerHTML = `<tr><td colspan="8">Lade Disruptoren …</td></tr>`;
       try {
         const res = await fetch(`${WORKER_BASE}/disruptors`);
         const json = await res.json();
         const rows = json.items || [];
-        if (!rows.length) {
-          tbody.innerHTML = `<tr><td colspan="8">Noch keine Disruptoren in Supabase hinterlegt.</td></tr>`;
-          return;
+        state.disruptors = rows;
+        tbody.innerHTML = rows.length ? rows.map((r) => `
+          <tr>
+            <td><strong>${r.early_indicator_score ?? "–"}/100</strong></td>
+            <td><strong>${escapeHtml(r.asset?.name || r.symbol)}</strong></td>
+            <td>${escapeHtml(r.sector_theme || "–")}</td>
+            <td>${escapeHtml(r.backlog_text || "–")}</td>
+            <td>${escapeHtml(r.cash_text || "–")}</td>
+            <td>${escapeHtml(r.catalyst_evidence || "–")}</td>
+            <td>${escapeHtml(r.insider_signal || "–")}</td>
+            <td>${escapeHtml(r.risk_flag || "–")}</td>
+          </tr>
+        `).join("") : `<tr><td colspan="8">Keine Disruptoren vorhanden.</td></tr>`;
+        if (!silent && state.items.length) {
+          renderSignalLogic(state.items);
+          renderExpandDrawer();
         }
-        tbody.innerHTML = rows.map((r) => {
-          const a = r.asset || {};
-          const idStr = [r.symbol, a.wkn ? `WKN ${a.wkn}` : "", a.isin ? `ISIN ${a.isin}` : ""].filter(Boolean).join(" · ");
-          return `
-            <tr>
-              <td><strong>${r.early_indicator_score ?? "–"}/100</strong></td>
-              <td><strong>${escapeHtml(a.name || r.symbol)}</strong><div style="font-size:0.72rem;color:var(--muted)">${escapeHtml(idStr)}</div></td>
-              <td>${escapeHtml(r.sector_theme || "–")}</td>
-              <td style="white-space:normal;min-width:160px;">${escapeHtml(r.backlog_text || "–")}</td>
-              <td>${escapeHtml(r.cash_text || "–")}</td>
-              <td style="white-space:normal;min-width:190px;">${escapeHtml(r.catalyst_evidence || "–")}</td>
-              <td>${escapeHtml(r.insider_signal || "–")}</td>
-              <td style="white-space:normal;min-width:150px;">${escapeHtml(r.risk_flag || "–")}</td>
-            </tr>
-          `;
-        }).join("");
       } catch (err) {
         tbody.innerHTML = `<tr><td colspan="8">Fehler: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
-    els.toggleNotifyBtn?.addEventListener("click", async () => {
-      if (!("Notification" in window)) {
-        showError("Dieser Browser unterstützt keine Pop-up-Benachrichtigungen.");
-        return;
-      }
-      const perm = await Notification.requestPermission();
-      if (perm === "granted") {
-        new Notification("Portfolio-Hinweise aktiv", {
-          body: "Du erhältst Hinweise bei KAUF-, VERKAUF- und RISIKO-Signalen."
-        });
-      }
+    els.syncAllBtn.addEventListener("click", syncAllAndReassess);
+    els.closeDrawerBtn.addEventListener("click", () => { state.expandedSymbol = null; renderExpandDrawer(); renderTable(); });
+    els.toggleNotifyBtn.addEventListener("click", async () => {
+      if ("Notification" in window) await Notification.requestPermission();
     });
-
-    els.reloadBtn.addEventListener("click", loadDashboard);
-
-    els.syncQuotesBtn.addEventListener("click", async () => {
-      els.syncQuotesBtn.disabled = true;
-      try {
-        await fetch(`${WORKER_BASE}/sync-quotes`, { method: "POST" });
-        state.historyCache.clear();
-        await loadDashboard();
-      } catch (err) {
-        showError(`Kurs-Update fehlgeschlagen: ${err.message}`);
-      } finally {
-        els.syncQuotesBtn.disabled = false;
-      }
-    });
-
-    els.syncNewsBtn.addEventListener("click", async () => {
-      els.syncNewsBtn.disabled = true;
-      try {
-        await fetch(`${WORKER_BASE}/sync-news`, { method: "POST" });
-        await loadDashboard();
-      } catch (err) {
-        showError(`Nachrichten-Update fehlgeschlagen: ${err.message}`);
-      } finally {
-        els.syncNewsBtn.disabled = false;
-      }
-    });
-
-    els.fetchSingleBtn.addEventListener("click", async () => {
-      const item = state.items.find((i) => i.symbol === state.selectedSymbol);
-      if (!item) return;
-      els.fetchSingleBtn.disabled = true;
-      try {
-        await fetch(`${WORKER_BASE}/sync-quotes?symbol=${encodeURIComponent(item.symbol)}`, { method: "POST" });
-        state.historyCache.delete(item.symbol);
-        await loadDashboard();
-      } catch (err) {
-        showError(`Einzelkurs fehlgeschlagen: ${err.message}`);
-      } finally {
-        els.fetchSingleBtn.disabled = false;
-      }
-    });
-
-    els.syncFundBtn.addEventListener("click", async () => {
-      const item = state.items.find((i) => i.symbol === state.selectedSymbol);
-      if (!item) return;
-      els.syncFundBtn.disabled = true;
-      try {
-        await fetch(`${WORKER_BASE}/sync-fundamentals?symbol=${encodeURIComponent(item.symbol)}`, { method: "POST" });
-        await loadDashboard();
-      } catch (err) {
-        showError(`Kennzahlen-Update fehlgeschlagen: ${err.message}`);
-      } finally {
-        els.syncFundBtn.disabled = false;
-      }
-    });
-
-    els.catFilters.addEventListener("click", (e) => {
-      const btn = e.target.closest("button[data-cat]");
-      if (!btn) return;
-      state.catFilter = btn.dataset.cat;
-      for (const b of els.catFilters.querySelectorAll("button")) {
-        b.classList.toggle("active", b === btn);
-      }
-      renderTable();
-    });
-
-    els.statusFilter.addEventListener("change", () => {
-      state.statusFilter = els.statusFilter.value;
-      renderTable();
-    });
-
-    els.searchInput.addEventListener("input", () => {
-      state.search = els.searchInput.value.trim();
-      renderTable();
-    });
-
-    els.rangeButtons.addEventListener("click", async (e) => {
-      const btn = e.target.closest("button[data-range]");
-      if (!btn) return;
-      state.range = btn.dataset.range;
-      for (const b of els.rangeButtons.querySelectorAll("button")) {
-        b.classList.toggle("active", b === btn);
-      }
-      const item = state.items.find((i) => i.symbol === state.selectedSymbol);
-      if (item) await renderHistoryAndSlices(item);
-    });
-
-    els.compareSelect.addEventListener("change", async () => {
-      state.compareSymbol = els.compareSelect.value;
-      const item = state.items.find((i) => i.symbol === state.selectedSymbol);
-      if (item) await renderHistoryAndSlices(item);
-    });
-
+    els.reloadBtn.addEventListener("click", () => loadDashboard());
+    els.syncQuotesBtn.addEventListener("click", async () => { await syncQuotesWithFallback(); state.historyCache.clear(); await loadDashboard(); });
+    els.syncNewsBtn.addEventListener("click", async () => { await fetch(`${WORKER_BASE}/sync-news`, { method: "POST" }); await loadDashboard(); });
+    els.reloadDisruptorsBtn.addEventListener("click", () => loadDisruptors());
+    els.fetchSingleBtn.addEventListener("click", async () => { await fetch(`${WORKER_BASE}/sync-quotes?symbol=${encodeURIComponent(state.selectedSymbol)}`, { method: "POST" }); state.historyCache.delete(state.selectedSymbol); await loadDashboard(); });
+    els.catFilters.addEventListener("click", (e) => { const b = e.target.closest("button[data-cat]"); if (!b) return; state.catFilter = b.dataset.cat; for (const x of els.catFilters.querySelectorAll("button")) x.classList.toggle("active", x === b); renderTable(); });
+    els.statusFilter.addEventListener("change", () => { state.statusFilter = els.statusFilter.value; renderTable(); });
+    els.searchInput.addEventListener("input", () => { state.search = els.searchInput.value.trim(); renderTable(); });
     els.targetForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const item = state.items.find((i) => i.symbol === state.selectedSymbol);
-      if (!item) return;
-
-      saveLocalPosition(item.symbol, {
+      saveLocalPosition(state.selectedSymbol, {
         entryPrice: els.inputEntry.value ? Number(els.inputEntry.value) : null,
         riskFloor: els.inputRiskFloor.value ? Number(els.inputRiskFloor.value) : null
       });
-
-      try {
-        const res = await fetch(`${WORKER_BASE}/targets`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            symbol: item.symbol,
-            buy_target_eur: els.inputBuy.value ? Number(els.inputBuy.value) : null,
-            sell_target_eur: els.inputSell.value ? Number(els.inputSell.value) : null,
-            target_note: els.inputNote.value,
-            pin: els.inputPin.value || undefined
-          })
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
-        await loadDashboard();
-      } catch (err) {
-        showError(`Speichern fehlgeschlagen: ${err.message}`);
-      }
+      await fetch(`${WORKER_BASE}/targets`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          symbol: state.selectedSymbol,
+          buy_target_eur: els.inputBuy.value ? Number(els.inputBuy.value) : null,
+          sell_target_eur: els.inputSell.value ? Number(els.inputSell.value) : null,
+          target_note: els.inputNote.value,
+          pin: els.inputPin.value || undefined
+        })
+      });
+      await loadDashboard();
     });
 
-    document.getElementById("reloadDisruptorsBtn")?.addEventListener("click", loadDisruptors);
-    loadDashboard();
-    loadDisruptors();
+    (async () => {
+      await loadDisruptors(true);
+      await loadDashboard();
+    })();
   </script>
 </body>
 </html>
