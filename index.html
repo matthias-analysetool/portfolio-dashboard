@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portfolio Analyse-Dashboard | Alles-Sync &amp; Ausklapp-Matrix</title>
+  <meta name="theme-color" content="#0b1120" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1120'/%3E%3Cpath d='M12 44l14-13 9 7 17-19' fill='none' stroke='%2322c55e' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M38 19h14v14' fill='none' stroke='%2322c55e' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1120'/%3E%3Cpath d='M12 44l14-13 9 7 17-19' fill='none' stroke='%2322c55e' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M38 19h14v14' fill='none' stroke='%2322c55e' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <title>Portfolio Analyse-Dashboard | News-Reiter &amp; Fix-Drawer</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     :root {
@@ -17,6 +21,9 @@
       --accent-soft: rgba(56, 189, 248, 0.14);
       --indigo: #818cf8;
       --warn: #f59e0b;
+      --up: #22c55e;
+      --down: #ef4444;
+      --flat: #eab308;
       --radius: 12px;
     }
 
@@ -24,35 +31,37 @@
 
     body {
       margin: 0;
-      padding: 14px;
+      padding: 10px;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.45;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    .app {
-      max-width: 1420px;
-      margin: 0 auto;
-      display: grid;
-      gap: 14px;
-    }
+    .app { max-width: 1440px; margin: 0 auto; display: grid; gap: 12px; }
 
-    .topbar {
+    .topbar, .kpi-card, .panel {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 14px 16px;
+      padding: 12px 14px;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      backdrop-filter: blur(8px);
+      background: rgba(19, 28, 49, 0.95);
     }
-
-    .topbar h1 { margin: 0; font-size: 1.15rem; }
-    .subline { font-size: 0.82rem; color: var(--muted); margin-top: 3px; }
-    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .topbar h1 { margin: 0; font-size: 1.08rem; }
+    .subline { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
     button, select, input {
       font: inherit;
@@ -60,39 +69,63 @@
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 7px 11px;
-      font-size: 0.85rem;
+      padding: 8px 11px;
+      font-size: 0.84rem;
+      min-height: 36px;
     }
-
     button { cursor: pointer; }
     button:hover { border-color: var(--accent); }
     button.primary, button.active {
       background: var(--accent);
       color: #082f49;
       border-color: var(--accent);
-      font-weight: 600;
+      font-weight: 700;
     }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+    .news-drawer-panel {
+      display: none;
+      border-color: var(--accent);
+      background: var(--surface);
     }
-    @media (min-width: 780px) {
-      .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-      body { padding: 22px; }
+    .news-drawer-panel.open { display: block; }
+    .news-full-list {
+      display: grid;
+      gap: 10px;
+      max-height: 62vh;
+      overflow-y: auto;
+      margin-top: 10px;
+      padding-right: 4px;
+    }
+    .news-full-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+    }
+    .news-full-card a {
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.92rem;
+      display: block;
+    }
+    .news-full-card a:hover { color: var(--accent); text-decoration: underline; }
+    .news-summary {
+      margin: 6px 0 0;
+      font-size: 0.83rem;
+      color: #cbd5e1;
+      white-space: normal;
     }
 
-    .kpi-card, .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 13px 15px;
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    @media (min-width: 780px) {
+      .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      body { padding: 18px; }
     }
-    .kpi-label { font-size: 0.73rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
-    .kpi-value { font-size: 1.25rem; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
-    .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+    .kpi-label { font-size: 0.7rem; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
+    .kpi-value { font-size: 1.2rem; font-weight: 700; margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
 
     .filters {
       display: flex;
@@ -101,13 +134,19 @@
       align-items: center;
       justify-content: space-between;
     }
-    .pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill-group {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: thin;
+    }
 
     .status-pill {
       display: inline-block;
-      padding: 3px 9px;
+      padding: 3px 8px;
       border-radius: 6px;
-      font-size: 0.74rem;
+      font-size: 0.72rem;
       font-weight: 700;
       border: 1px solid var(--border);
       background: var(--surface-2);
@@ -119,18 +158,24 @@
     .status-RISIKO { border-color: var(--warn); background: rgba(245, 158, 11, 0.16); color: #fde68a; }
     .status-GEKIPPT { border-color: #34d399; background: rgba(52, 211, 153, 0.16); color: #a7f3d0; }
 
-    .matrix-layout {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 12px;
-      margin-top: 10px;
+    .trend-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: normal;
+      min-width: 175px;
     }
+    .sparkline {
+      width: 58px;
+      height: 22px;
+      flex: 0 0 auto;
+      display: block;
+    }
+
+    .matrix-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 10px; }
     .matrix-layout.expanded {
-      grid-template-columns: minmax(0, 1.25fr) minmax(350px, 1fr);
+      grid-template-columns: minmax(0, 1.2fr) minmax(350px, 1fr);
       align-items: start;
-    }
-    @media (max-width: 1040px) {
-      .matrix-layout.expanded { grid-template-columns: minmax(0, 1fr); }
     }
 
     .expand-drawer {
@@ -139,107 +184,67 @@
       border-radius: var(--radius);
       padding: 13px 14px;
       display: none;
-      position: sticky;
-      top: 14px;
     }
     .matrix-layout.expanded .expand-drawer { display: block; }
 
-    .drawer-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 10px;
+    @media (min-width: 1041px) {
+      .matrix-layout.expanded .expand-drawer {
+        position: sticky;
+        top: 76px;
+        max-height: calc(100vh - 96px);
+        overflow-y: auto;
+      }
     }
-    .drawer-tile {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 10px;
-    }
-    .drawer-tile .lbl { font-size: 0.71rem; color: var(--muted); text-transform: uppercase; }
-    .drawer-tile .val { font-size: 0.86rem; font-weight: 600; margin-top: 2px; }
-
-    .plus-btn {
-      width: 26px;
-      height: 26px;
-      padding: 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 700;
-      border-radius: 6px;
+    @media (max-width: 1040px) {
+      .matrix-layout.expanded { grid-template-columns: minmax(0, 1fr); padding-bottom: 44vh; }
+      .matrix-layout.expanded .expand-drawer {
+        position: fixed;
+        left: 10px;
+        right: 10px;
+        bottom: 10px;
+        z-index: 40;
+        max-height: 44vh;
+        overflow-y: auto;
+        box-shadow: 0 -10px 30px rgba(2, 6, 23, 0.7);
+      }
     }
 
-    .table-wrap { overflow-x: auto; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.83rem;
-      font-variant-numeric: tabular-nums;
-    }
-    th, td {
-      padding: 9px 8px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-      white-space: nowrap;
-    }
-    th { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; }
+    .drawer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+    .drawer-tile { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .drawer-tile .lbl { font-size: 0.69rem; color: var(--muted); text-transform: uppercase; }
+    .drawer-tile .val { font-size: 0.85rem; font-weight: 600; margin-top: 2px; }
+
+    .plus-btn { width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; border-radius: 7px; }
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+    th, td { padding: 9px 7px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { color: var(--muted); font-size: 0.7rem; text-transform: uppercase; }
     tbody tr { cursor: pointer; }
     tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
     tbody tr.selected-row { background: rgba(56, 189, 248, 0.14); }
 
-    .detail-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .detail-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
     @media (min-width: 980px) { .detail-grid { grid-template-columns: 1.3fr 1fr; } }
+    .chart-box { position: relative; height: 250px; width: 100%; }
+    .bar-box { position: relative; height: 195px; width: 100%; margin-top: 10px; }
+    .period-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin: 10px 0; }
+    .period-chip, .metric-tile, .risk-box, .news-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+    .period-chip .p-lbl, .metric-tile .m-lbl { font-size: 0.7rem; color: var(--muted); }
+    .period-chip .p-val, .metric-tile .m-val { font-size: 0.86rem; font-weight: 700; margin-top: 2px; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 
-    .chart-box { position: relative; height: 280px; width: 100%; }
-    .bar-box { position: relative; height: 210px; width: 100%; margin-top: 10px; }
-
-    .period-strip {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 6px;
-      margin: 10px 0;
-    }
-    .period-chip, .metric-tile, .risk-box, .news-item {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-    }
-    .period-chip .p-lbl, .metric-tile .m-lbl { font-size: 0.71rem; color: var(--muted); }
-    .period-chip .p-val, .metric-tile .m-val { font-size: 0.88rem; font-weight: 700; margin-top: 2px; }
-
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 10px;
-    }
-
-    .target-form {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-    }
+    .target-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+    @media (max-width: 600px) { .target-form { grid-template-columns: 1fr; } }
     .target-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.76rem; color: var(--muted); }
     .target-form .full { grid-column: 1 / -1; }
+    .check-row { flex-direction: row !important; align-items: center; gap: 8px; font-size: 0.84rem; color: var(--text) !important; }
 
     .news-list { display: grid; gap: 8px; margin-top: 10px; }
-    .news-item a { color: var(--text); text-decoration: none; font-weight: 500; font-size: 0.88rem; }
+    .news-item a { color: var(--text); text-decoration: none; font-weight: 500; font-size: 0.86rem; }
     .news-item a:hover { color: var(--accent); text-decoration: underline; }
-    .news-meta { font-size: 0.74rem; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; margin-top: 3px; }
+    .news-meta { font-size: 0.73rem; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; margin-top: 3px; }
 
-    .alert-banner {
-      background: rgba(148, 163, 184, 0.14);
-      border: 1px solid var(--border);
-      padding: 10px 14px;
-      border-radius: var(--radius);
-      display: none;
-      font-size: 0.86rem;
-    }
+    .alert-banner { background: rgba(148, 163, 184, 0.14); border: 1px solid var(--border); padding: 10px 14px; border-radius: var(--radius); display: none; font-size: 0.85rem; }
     .alert-banner.visible { display: block; }
   </style>
 </head>
@@ -251,11 +256,11 @@
         <div id="statusLine" class="subline">Verbinde mit Server …</div>
       </div>
       <div class="btn-row">
-        <button id="syncAllBtn" class="primary" type="button">Alles aktualisieren &amp; neu bewerten</button>
-        <button id="toggleNotifyBtn" type="button">Pop-up aktivieren</button>
+        <button id="syncAllBtn" class="primary" type="button">Alles aktualisieren</button>
+        <button id="toggleNewsTabBtn" type="button" aria-expanded="false">News-Reiter (<span id="newsTabCount">0</span>)</button>
         <details style="position:relative;">
-          <summary style="cursor:pointer;padding:7px 11px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;font-size:0.85rem;list-style:none;">Einzel-Fallback</summary>
-          <div class="panel" style="position:absolute;right:0;top:110%;z-index:20;min-width:210px;display:grid;gap:6px;">
+          <summary style="cursor:pointer;padding:8px 11px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;font-size:0.84rem;list-style:none;">Fallback</summary>
+          <div class="panel" style="position:absolute;right:0;top:110%;z-index:45;min-width:205px;display:grid;gap:6px;">
             <button id="reloadBtn" type="button">Nur Ansicht neu laden</button>
             <button id="syncQuotesBtn" type="button">Nur Kurse syncen</button>
             <button id="syncNewsBtn" type="button">Nur News syncen</button>
@@ -264,6 +269,23 @@
         </details>
       </div>
     </header>
+
+    <section id="newsDrawerPanel" class="panel news-drawer-panel" aria-label="Newsfeeds in voller Länge">
+      <div class="filters">
+        <div>
+          <h2 style="margin:0;font-size:1rem;">Newsfeeds (volle Länge)</h2>
+          <div id="newsDrawerSub" class="subline">Direkt oben aufklappbar – ohne ans Ende zu scrollen</div>
+        </div>
+        <div class="btn-row">
+          <select id="newsScopeSelect" aria-label="News-Filter">
+            <option value="SELECTED">Nur gewählter Titel</option>
+            <option value="ALL">Alle Titel (Gesamt-Feed)</option>
+          </select>
+          <button id="closeNewsTabBtn" type="button">Schließen</button>
+        </div>
+      </div>
+      <div id="fullNewsList" class="news-full-list"></div>
+    </section>
 
     <div id="errorBanner" class="alert-banner" role="alert"></div>
 
@@ -317,13 +339,13 @@
             <thead>
               <tr>
                 <th>+</th>
+                <th>Alarm</th>
                 <th>Status</th>
                 <th>Titel &amp; Kennung</th>
                 <th>Kurs (EUR)</th>
                 <th>Spanne</th>
-                <th>Trend (News)</th>
+                <th>Trend (Chart &amp; News)</th>
                 <th>Empfehlung (unverb.)</th>
-                <th>Risiko</th>
               </tr>
             </thead>
             <tbody id="assetTableBody"></tbody>
@@ -334,7 +356,7 @@
           <div class="filters">
             <div>
               <strong id="drawerTitle">Detail-Ausklappfeld</strong>
-              <div id="drawerSub" class="subline">Klicke auf + bei einer Zeile</div>
+              <div id="drawerSub" class="subline">Bleibt beim Scrollen auf derselben Ebene</div>
             </div>
             <button id="closeDrawerBtn" type="button">− Zuklappen</button>
           </div>
@@ -355,7 +377,7 @@
           <button id="fetchSingleBtn" class="primary" type="button">Einzelkurs holen</button>
         </div>
 
-        <div id="dualQuoteBox" style="margin:8px 0;padding:10px 12px;background:#1a2540;border:1px solid #2a3a5c;border-radius:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;font-size:0.84rem;">
+        <div id="dualQuoteBox" style="margin:8px 0;padding:10px 12px;background:#1a2540;border:1px solid #2a3a5c;border-radius:8px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;font-size:0.83rem;">
           <div><div style="color:#94a3b8;font-size:0.72rem;">US-Heimatkurs (umger.)</div><strong id="dqUs">–</strong></div>
           <div><div style="color:#94a3b8;font-size:0.72rem;">DE-Handelsplatz (EUR)</div><strong id="dqEu">–</strong></div>
           <div><div style="color:#94a3b8;font-size:0.72rem;">Abweichung / Spread</div><strong id="dqSpread">–</strong></div>
@@ -386,10 +408,14 @@
           <label>Soll-Verkaufskurs (EUR)<input id="inputSell" type="number" step="0.01" /></label>
           <label>Mein Einstandskurs (EUR, lokal)<input id="inputEntry" type="number" step="0.01" placeholder="Optional" /></label>
           <label>Risiko-Schwelle nach Kauf (EUR, lokal)<input id="inputRiskFloor" type="number" step="0.01" placeholder="Optional" /></label>
+          <label class="full check-row">
+            <input id="inputAlertEnabled" type="checkbox" />
+            <span>Ausgewählten Titel für Grenzwert-Markierung aktivieren (z. B. Goldman Sachs)</span>
+          </label>
           <label>Schutz-PIN (falls gesetzt)<input id="inputPin" type="password" placeholder="Optional" /></label>
           <label>Notiz zur Strategie<input id="inputNote" type="text" placeholder="Begründung / Einstiegsregel" /></label>
           <div class="full btn-row">
-            <button type="submit" class="primary">Zielwerte &amp; Risiko-Regel speichern</button>
+            <button type="submit" class="primary">Zielwerte &amp; Auswahl speichern</button>
           </div>
         </form>
       </div>
@@ -451,17 +477,11 @@
         </table>
       </div>
     </section>
-
-    <section class="panel">
-      <h2 style="margin: 0 0 6px; font-size: 1.02rem;">Gesamter Nachrichten-Feed</h2>
-      <div id="globalNewsList" class="news-list"></div>
-    </section>
   </div>
 
   <script>
     const WORKER_BASE = "https://portfolio-api-proxy.infomail-matthias.workers.dev";
     const LOCAL_POS_KEY = "portfolio_local_positions_v1";
-    const NOTIFIED_KEY = "portfolio_notified_signals_v1";
     const PREV_ASSESSMENT_KEY = "portfolio_prev_assessments_v1";
 
     const state = {
@@ -474,8 +494,8 @@
       search: "",
       selectedSymbol: "XAIX.DE",
       expandedSymbol: null,
-      range: "MAX",
-      compareSymbol: "",
+      newsTabOpen: false,
+      newsScope: "SELECTED",
       historyCache: new Map(),
       chart: null,
       yearChart: null
@@ -485,11 +505,17 @@
       statusLine: document.getElementById("statusLine"),
       errorBanner: document.getElementById("errorBanner"),
       syncAllBtn: document.getElementById("syncAllBtn"),
+      toggleNewsTabBtn: document.getElementById("toggleNewsTabBtn"),
+      newsTabCount: document.getElementById("newsTabCount"),
+      newsDrawerPanel: document.getElementById("newsDrawerPanel"),
+      newsDrawerSub: document.getElementById("newsDrawerSub"),
+      newsScopeSelect: document.getElementById("newsScopeSelect"),
+      closeNewsTabBtn: document.getElementById("closeNewsTabBtn"),
+      fullNewsList: document.getElementById("fullNewsList"),
       reloadBtn: document.getElementById("reloadBtn"),
       syncQuotesBtn: document.getElementById("syncQuotesBtn"),
       syncNewsBtn: document.getElementById("syncNewsBtn"),
       reloadDisruptorsBtn: document.getElementById("reloadDisruptorsBtn"),
-      toggleNotifyBtn: document.getElementById("toggleNotifyBtn"),
       kpiA2Price: document.getElementById("kpiA2Price"),
       kpiA2Meta: document.getElementById("kpiA2Meta"),
       kpiBuy: document.getElementById("kpiBuy"),
@@ -510,8 +536,6 @@
       detailTitle: document.getElementById("detailTitle"),
       detailSubtitle: document.getElementById("detailSubtitle"),
       fetchSingleBtn: document.getElementById("fetchSingleBtn"),
-      rangeButtons: document.getElementById("rangeButtons"),
-      compareSelect: document.getElementById("compareSelect"),
       periodStrip: document.getElementById("periodStrip"),
       detailChart: document.getElementById("detailChart"),
       detailThesis: document.getElementById("detailThesis"),
@@ -520,6 +544,7 @@
       inputSell: document.getElementById("inputSell"),
       inputEntry: document.getElementById("inputEntry"),
       inputRiskFloor: document.getElementById("inputRiskFloor"),
+      inputAlertEnabled: document.getElementById("inputAlertEnabled"),
       inputPin: document.getElementById("inputPin"),
       inputNote: document.getElementById("inputNote"),
       riskBadge: document.getElementById("riskBadge"),
@@ -530,8 +555,7 @@
       assetNewsList: document.getElementById("assetNewsList"),
       yearSliceHint: document.getElementById("yearSliceHint"),
       yearBarChart: document.getElementById("yearBarChart"),
-      yearTableBody: document.getElementById("yearTableBody"),
-      globalNewsList: document.getElementById("globalNewsList")
+      yearTableBody: document.getElementById("yearTableBody")
     };
 
     function escapeHtml(str) {
@@ -559,14 +583,6 @@
       all[symbol] = data;
       localStorage.setItem(LOCAL_POS_KEY, JSON.stringify(all));
     }
-    function getNotifiedMap() {
-      try { return JSON.parse(localStorage.getItem(NOTIFIED_KEY) || "{}"); } catch { return {}; }
-    }
-    function markNotified(key) {
-      const m = getNotifiedMap();
-      m[key] = Date.now();
-      localStorage.setItem(NOTIFIED_KEY, JSON.stringify(m));
-    }
     function loadPreviousAssessments() {
       try { return JSON.parse(sessionStorage.getItem(PREV_ASSESSMENT_KEY) || "{}"); } catch { return {}; }
     }
@@ -581,49 +597,54 @@
       const sell = Number(item.sell_target_eur);
       const entry = Number(pos.entryPrice);
       const riskFloor = Number(pos.riskFloor);
+      const alertEnabled = Boolean(pos.alertEnabled);
 
-      if (!Number.isFinite(price) || price <= 0) return { code: "OFFEN", reason: "Kein Kurs", entry, riskFloor };
+      if (!Number.isFinite(price) || price <= 0) return { code: "OFFEN", reason: "Kein Kurs", entry, riskFloor, alertEnabled };
       if (Number.isFinite(entry) && entry > 0) {
         if (Number.isFinite(riskFloor) && riskFloor > 0 && price <= riskFloor) {
-          return { code: "RISIKO", reason: `Unter Risiko-Schwelle (${fmtEur(riskFloor)})`, entry, riskFloor };
+          return { code: "RISIKO", reason: `Unter Risiko-Schwelle (${fmtEur(riskFloor)})`, entry, riskFloor, alertEnabled };
         }
         if (price < entry && ((entry - price) / entry) >= 0.15) {
-          return { code: "RISIKO", reason: `Rückschlag vs. Einstand (${fmtEur(entry)})`, entry, riskFloor };
+          return { code: "RISIKO", reason: `Rückschlag vs. Einstand (${fmtEur(entry)})`, entry, riskFloor, alertEnabled };
         }
       }
-      if (Number.isFinite(buy) && buy > 0 && price <= buy) return { code: "KAUF", reason: `<= Kaufziel (${fmtEur(buy)})`, entry, riskFloor };
-      if (Number.isFinite(sell) && sell > 0 && price >= sell) return { code: "VERKAUF", reason: `>= Verkaufsziel (${fmtEur(sell)})`, entry, riskFloor };
-      return { code: "HALTEN", reason: item.position_text || "In Spanne", entry, riskFloor };
+      if (Number.isFinite(buy) && buy > 0 && price <= buy) return { code: "KAUF", reason: `<= Kaufziel (${fmtEur(buy)})`, entry, riskFloor, alertEnabled };
+      if (Number.isFinite(sell) && sell > 0 && price >= sell) return { code: "VERKAUF", reason: `>= Verkaufsziel (${fmtEur(sell)})`, entry, riskFloor, alertEnabled };
+      return { code: "HALTEN", reason: item.position_text || "In Spanne", entry, riskFloor, alertEnabled };
     }
 
     function analyzeNewsContinuously(symbol, nowMs = Date.now()) {
-      const seenUrls = new Set();
+      const seen = new Set();
       const matching = (state.news || []).filter((n) => {
         if (n.symbol !== symbol) return false;
         const key = n.url || `${n.headline || n.title || ""}|${n.published_at || n.datetime || ""}`;
-        if (seenUrls.has(key)) return false;
-        seenUrls.add(key);
+        if (seen.has(key)) return false;
+        seen.add(key);
         return true;
       });
-
       const posRe = /\b(beat|beats|record|surge|surges|profit|growth|upgrade|backlog|contract|approval|profitable|gewinn|rekord|auftrag|wachstum)\b/i;
       const negRe = /\b(tariff|tariffs|fine|lawsuit|miss|misses|loss|cut|cuts|downgrade|delay|recall|probe|warn|warning|zoll|zölle|klage|verlust|gewinnwarnung|verzögerung)\b/i;
-
-      let weightedScore = 0;
+      let score = 0;
       for (const n of matching) {
         const pubMs = Date.parse(n.published_at || n.datetime || "");
         const ageDays = Number.isFinite(pubMs) ? Math.max(0, (nowMs - pubMs) / 86400000) : 14;
-        const recencyWeight = Math.exp(-ageDays / 7);
         const text = `${n.headline || ""} ${n.title || ""} ${n.summary || ""}`;
-        let raw = 0;
-        if (posRe.test(text)) raw += 1;
-        if (negRe.test(text)) raw -= 1;
-        weightedScore += raw * (0.4 + recencyWeight);
+        const raw = posRe.test(text) ? 1 : negRe.test(text) ? -1 : 0;
+        score += raw * (0.4 + Math.exp(-ageDays / 7));
       }
-
-      const rounded = Number(weightedScore.toFixed(1));
+      const rounded = Number(score.toFixed(1));
       const tone = rounded >= 1.2 ? "positiv" : rounded <= -1.2 ? "kritisch" : "gemischt/neutral";
-      return { count: matching.length, score: rounded, tone, items: matching.slice(0, 3) };
+      return { count: matching.length, score: rounded, tone, items: matching };
+    }
+
+    function buildSparklineSvg(direction) {
+      if (direction === "up") {
+        return `<svg class="sparkline" viewBox="0 0 60 22" aria-label="Steigend"><polyline fill="none" stroke="#22c55e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="2,18 14,15 25,16 37,9 48,7 58,3" /></svg>`;
+      }
+      if (direction === "down") {
+        return `<svg class="sparkline" viewBox="0 0 60 22" aria-label="Fallend"><polyline fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="2,4 14,8 25,7 37,13 48,15 58,19" /></svg>`;
+      }
+      return `<svg class="sparkline" viewBox="0 0 60 22" aria-label="Neutral"><polyline fill="none" stroke="#eab308" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="2,11 13,8 24,14 35,9 47,13 58,11" /></svg>`;
     }
 
     function buildLiveAssessment(item) {
@@ -634,10 +655,29 @@
       const disruptor = state.disruptors.find((d) => d.symbol === item.symbol);
 
       let trend = "Seitwärts / Gemischte News";
+      let direction = "flat";
+
       if (Number.isFinite(w52Pos)) {
-        if (w52Pos <= 25) trend = news.score <= -1.2 ? "Abwärtstrend + Gegenwind" : "Talzone / Boden prüfen";
-        else if (w52Pos >= 75) trend = news.score >= 1.2 ? "Aufwärtstrend / Hochzone" : "Überhitzt / Gegenwind";
-        else trend = news.score >= 1.2 ? "Leicht positiv" : news.score <= -1.2 ? "Vorsichtig / Konsolidierung" : "Konsolidierung";
+        if (w52Pos <= 25) {
+          trend = news.score <= -1.2 ? "Abwärtstrend + Gegenwind" : "Talzone / Boden prüfen";
+          direction = news.score <= -1.2 ? "down" : "flat";
+        } else if (w52Pos >= 75) {
+          trend = news.score >= 1.2 ? "Aufwärtstrend / Hochzone" : "Überhitzt / Gegenwind";
+          direction = news.score >= 1.2 ? "up" : "flat";
+        } else if (news.score >= 1.2) {
+          trend = "Leicht positiv";
+          direction = "up";
+        } else if (news.score <= -1.2) {
+          trend = "Vorsichtig / Konsolidierung";
+          direction = "down";
+        } else {
+          trend = "Konsolidierung";
+          direction = "flat";
+        }
+      } else if (news.score >= 1.2) {
+        direction = "up";
+      } else if (news.score <= -1.2) {
+        direction = "down";
       }
 
       let recommendation = "HALTEN (unverb.)";
@@ -645,69 +685,65 @@
       else if (st.code === "KAUF") recommendation = (riskLevel.includes("HOCH") || w52Pos <= 25 || news.score <= -1.2) ? "TEIL-TRANCHE / PRÜFEN (unverb.)" : "KAUFZONE PRÜFEN (unverb.)";
       else if (st.code === "VERKAUF") recommendation = "GEWINNSICHERUNG PRÜFEN (unverb.)";
 
-      const prevMap = loadPreviousAssessments();
-      const prev = prevMap[item.symbol];
+      const prev = loadPreviousAssessments()[item.symbol];
       const signature = `${st.code}|${trend}|${recommendation}|${news.tone}`;
       const changed = Boolean(prev && prev.signature !== signature);
-
       const newsTag = news.count ? `News (${news.count}, ${news.tone}, ${news.score > 0 ? "+" : ""}${news.score})` : "Keine News";
       const scoreTag = disruptor ? ` · Score ${disruptor.early_indicator_score}/100` : "";
-
-      return { trend, recommendation, newsTag, scoreTag, news, changed, signature };
+      return { trend, direction, sparkline: buildSparklineSvg(direction), recommendation, newsTag, scoreTag, news, changed, signature };
     }
 
-    function recordAssessmentSnapshotAndNotify(items) {
-      const nextSnapshot = {};
-      const alerts = [];
+    function renderNewsDrawer() {
+      const list = state.newsScope === "ALL"
+        ? (state.news || []).slice(0, 40)
+        : (state.news || []).filter((n) => n.symbol === state.selectedSymbol).slice(0, 25);
 
-      for (const item of items) {
-        const st = getSymbolState(item);
-        const live = buildLiveAssessment(item);
-        nextSnapshot[item.symbol] = {
-          signature: live.signature,
-          code: st.code,
-          trend: live.trend,
-          recommendation: live.recommendation,
-          updatedAt: new Date().toISOString()
-        };
-        if (st.code === "KAUF" || st.code === "VERKAUF" || st.code === "RISIKO") {
-          alerts.push({ item, st, live });
-        }
-      }
-      savePreviousAssessments(nextSnapshot);
+      els.newsTabCount.textContent = String((state.news || []).length);
+      els.newsDrawerSub.textContent = state.newsScope === "ALL"
+        ? `Zeige ${list.length} aktuelle Meldungen aller Titel`
+        : `Zeige ${list.length} Meldungen zu ${state.selectedSymbol}`;
 
-      if (alerts.length && "Notification" in window && Notification.permission === "granted") {
-        const top = alerts[0];
-        const key = `${top.item.symbol}:${top.st.code}:${Number(top.item.price_eur || 0).toFixed(2)}`;
-        if (!getNotifiedMap()[key]) {
-          markNotified(key);
-          new Notification(`${top.st.code}: ${top.item.symbol}`, { body: `${top.st.reason} · ${top.live.recommendation}` });
-        }
-      }
+      els.fullNewsList.innerHTML = list.length ? list.map((n) => `
+        <article class="news-full-card">
+          <a href="${escapeHtml(n.url || "#")}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.headline || n.title || "Meldung")}</a>
+          <div class="news-meta">
+            <strong>${escapeHtml(n.symbol || "")}</strong>
+            <span>${escapeHtml(n.source || "")}</span>
+            <span>${fmtDate(n.published_at || n.datetime)}</span>
+          </div>
+          ${n.summary ? `<p class="news-summary">${escapeHtml(n.summary)}</p>` : ""}
+        </article>
+      `).join("") : `<div class="news-full-card" style="color:var(--muted);">Keine Meldungen für diese Auswahl.</div>`;
+    }
+
+    function setNewsDrawerOpen(open) {
+      state.newsTabOpen = open;
+      els.newsDrawerPanel.classList.toggle("open", open);
+      els.toggleNewsTabBtn.classList.toggle("active", open);
+      els.toggleNewsTabBtn.setAttribute("aria-expanded", String(open));
+      if (open) renderNewsDrawer();
     }
 
     function renderExpandDrawer() {
       const item = state.items.find((i) => i.symbol === state.expandedSymbol);
       if (!item) { els.matrixLayout.classList.remove("expanded"); return; }
       els.matrixLayout.classList.add("expanded");
-
       const st = getSymbolState(item);
       const live = buildLiveAssessment(item);
       const r = item.report || {};
 
       els.drawerTitle.textContent = `${item.name} (${item.symbol})`;
-      els.drawerSub.textContent = `${st.code} · ${st.reason}${live.changed ? " · GEKIPPT" : ""}`;
+      els.drawerSub.textContent = `${fmtEur(item.price_eur)} · ${st.code}${live.changed ? " · GEKIPPT" : ""}`;
       els.drawerContent.innerHTML = `
-        <div class="drawer-tile"><div class="lbl">Trend (News)</div><div class="val">${escapeHtml(live.trend)}</div></div>
+        <div class="drawer-tile"><div class="lbl">Trend (Chart)</div><div class="val" style="display:flex;align-items:center;gap:8px;">${live.sparkline}<span>${escapeHtml(live.trend)}</span></div></div>
         <div class="drawer-tile"><div class="lbl">Empfehlung (unverb.)</div><div class="val">${escapeHtml(live.recommendation)}</div></div>
         <div class="drawer-tile"><div class="lbl">Einstand / Risiko-Floor</div><div class="val">${escapeHtml(fmtEur(st.entry))} / ${escapeHtml(fmtEur(st.riskFloor))}</div></div>
         <div class="drawer-tile"><div class="lbl">52W-Korridor</div><div class="val">${escapeHtml(fmtEur(item.week52_low_eur))} – ${escapeHtml(fmtEur(item.week52_high_eur))}</div></div>
         <div class="drawer-tile"><div class="lbl">Bilanz / Risiko</div><div class="val">${escapeHtml(r.risk_level || "–")} · ${escapeHtml(r.volatility_1y_pct ?? "–")} %</div></div>
         <div class="drawer-tile"><div class="lbl">Umsatz / KGV</div><div class="val">${escapeHtml(r.revenue_text || "–")} · ${escapeHtml(r.pe_ratio ?? "–")}</div></div>
-        <div class="drawer-tile" style="grid-column:1/-1;"><div class="lbl">News-Gewichtung &amp; Score</div><div class="val">${escapeHtml(live.newsTag)}${escapeHtml(live.scoreTag)}</div></div>
       `;
       els.drawerThesis.innerHTML = `<strong>Gesamtbild:</strong> ${escapeHtml(r.risk_details || item.investment_thesis || "Keine Detailnotiz.")}`;
-      renderNewsList(els.drawerNews, live.news.items);
+      renderNewsList(els.drawerNews, live.news.items.slice(0, 3));
     }
 
     function getFilteredItems() {
@@ -735,6 +771,7 @@
         return `
           <tr data-symbol="${escapeHtml(item.symbol)}" class="${item.symbol === state.selectedSymbol ? "selected-row" : ""}">
             <td><button type="button" class="plus-btn ${isExpanded ? "active" : ""}" data-expand="${escapeHtml(item.symbol)}">${isExpanded ? "−" : "+"}</button></td>
+            <td><input type="checkbox" data-alarm-symbol="${escapeHtml(item.symbol)}" ${st.alertEnabled ? "checked" : ""} aria-label="Alarm für ${escapeHtml(item.symbol)}" /></td>
             <td>
               <span class="status-pill status-${escapeHtml(st.code)}">${escapeHtml(st.code)}</span>
               ${live.changed ? `<div style="margin-top:3px;"><span class="status-pill status-GEKIPPT">GEKIPPT</span></div>` : ""}
@@ -742,13 +779,29 @@
             <td><strong>${escapeHtml(item.name)}</strong><div style="font-size:0.72rem;color:var(--muted)">${escapeHtml(subId)}</div></td>
             <td>${fmtEur(item.price_eur)}</td>
             <td>${fmtEur(item.buy_target_eur)} – ${fmtEur(item.sell_target_eur)}</td>
-            <td style="white-space:normal;min-width:140px;">${escapeHtml(live.trend)}<div style="font-size:0.72rem;color:var(--muted)">${escapeHtml(live.newsTag)}</div></td>
+            <td>
+              <div class="trend-cell">
+                ${live.sparkline}
+                <div>
+                  <div>${escapeHtml(live.trend)}</div>
+                  <div style="font-size:0.72rem;color:var(--muted)">${escapeHtml(live.newsTag)}</div>
+                </div>
+              </div>
+            </td>
             <td style="white-space:normal;min-width:155px;">${escapeHtml(live.recommendation)}</td>
-            <td>${escapeHtml(item.report?.risk_level || "–")}</td>
           </tr>
         `;
       }).join("");
 
+      for (const cb of els.assetTableBody.querySelectorAll("input[data-alarm-symbol]")) {
+        cb.addEventListener("click", (e) => e.stopPropagation());
+        cb.addEventListener("change", () => {
+          const sym = cb.dataset.alarmSymbol;
+          const prev = getLocalPositions()[sym] || {};
+          saveLocalPosition(sym, { ...prev, alertEnabled: cb.checked });
+          if (state.expandedSymbol === sym) renderExpandDrawer();
+        });
+      }
       for (const btn of els.assetTableBody.querySelectorAll("button[data-expand]")) {
         btn.addEventListener("click", (e) => {
           e.stopPropagation();
@@ -783,11 +836,10 @@
       els.statusLine.textContent = "Aktualisiere Kurse, News & Disruptoren …";
       try {
         await syncQuotesWithFallback();
-        els.statusLine.textContent = "Lade aktuelle Nachrichten …";
         await fetch(`${WORKER_BASE}/sync-news`, { method: "POST" }).catch(() => null);
         state.historyCache.clear();
         await Promise.all([loadDashboard(true), loadDisruptors(true)]);
-        els.statusLine.textContent = `Komplett aktualisiert & neu bewertet · Stand: ${fmtDate(new Date().toISOString())}`;
+        els.statusLine.textContent = `Komplett aktualisiert · Stand: ${fmtDate(new Date().toISOString())}`;
       } catch (err) {
         showError(`Gesamt-Update fehlgeschlagen: ${err.message}`);
       } finally {
@@ -807,6 +859,12 @@
         state.news = data.news || [];
         state.fx = data.fx || { usd_to_eur: 0.92 };
 
+        const snapshot = {};
+        for (const item of state.items) {
+          snapshot[item.symbol] = { signature: buildLiveAssessment(item).signature, updatedAt: new Date().toISOString() };
+        }
+        savePreviousAssessments(snapshot);
+
         if (!skipStatus) {
           els.statusLine.textContent = `${state.items.length} Titel · 1 USD = ${state.fx.usd_to_eur.toFixed(4)} EUR · Stand: ${fmtDate(new Date().toISOString())}`;
         }
@@ -819,11 +877,10 @@
         els.kpiHold.textContent = data.counts?.hold ?? 0;
         els.kpiSell.textContent = data.counts?.sell ?? 0;
 
-        recordAssessmentSnapshotAndNotify(state.items);
         renderTable();
         renderExpandDrawer();
+        renderNewsDrawer();
         await selectAsset(state.selectedSymbol);
-        renderGlobalNews();
       } catch (err) {
         showError(`Dashboard-Abruf fehlgeschlagen: ${err.message}`);
       }
@@ -834,6 +891,7 @@
       if (!item) return;
       state.selectedSymbol = item.symbol;
       renderTable();
+      if (state.newsTabOpen && state.newsScope === "SELECTED") renderNewsDrawer();
 
       const pos = getLocalPositions()[item.symbol] || {};
       els.detailTitle.textContent = `${item.name} (${item.symbol})`;
@@ -843,6 +901,7 @@
       els.inputSell.value = item.sell_target_eur ?? "";
       els.inputEntry.value = pos.entryPrice ?? "";
       els.inputRiskFloor.value = pos.riskFloor ?? "";
+      els.inputAlertEnabled.checked = Boolean(pos.alertEnabled);
       els.inputNote.value = item.target_note || "";
 
       const r = item.report;
@@ -927,8 +986,6 @@
       `).join("");
     }
 
-    function renderGlobalNews() { renderNewsList(els.globalNewsList, (state.news || []).slice(0, 20)); }
-
     async function loadDisruptors(silent = false) {
       const tbody = document.getElementById("disruptorsBody");
       try {
@@ -948,20 +1005,17 @@
             <td>${escapeHtml(r.risk_flag || "–")}</td>
           </tr>
         `).join("") : `<tr><td colspan="8">Keine Disruptoren vorhanden.</td></tr>`;
-        if (!silent && state.items.length) {
-          renderTable();
-          renderExpandDrawer();
-        }
+        if (!silent && state.items.length) { renderTable(); renderExpandDrawer(); }
       } catch (err) {
         tbody.innerHTML = `<tr><td colspan="8">Fehler: ${escapeHtml(err.message)}</td></tr>`;
       }
     }
 
     els.syncAllBtn.addEventListener("click", syncAllAndReassess);
+    els.toggleNewsTabBtn.addEventListener("click", () => setNewsDrawerOpen(!state.newsTabOpen));
+    els.closeNewsTabBtn.addEventListener("click", () => setNewsDrawerOpen(false));
+    els.newsScopeSelect.addEventListener("change", () => { state.newsScope = els.newsScopeSelect.value; renderNewsDrawer(); });
     els.closeDrawerBtn.addEventListener("click", () => { state.expandedSymbol = null; renderExpandDrawer(); renderTable(); });
-    els.toggleNotifyBtn.addEventListener("click", async () => {
-      if ("Notification" in window) await Notification.requestPermission();
-    });
     els.reloadBtn.addEventListener("click", () => loadDashboard());
     els.syncQuotesBtn.addEventListener("click", async () => { await syncQuotesWithFallback(); state.historyCache.clear(); await loadDashboard(); });
     els.syncNewsBtn.addEventListener("click", async () => { await fetch(`${WORKER_BASE}/sync-news`, { method: "POST" }); await loadDashboard(); });
@@ -974,7 +1028,8 @@
       e.preventDefault();
       saveLocalPosition(state.selectedSymbol, {
         entryPrice: els.inputEntry.value ? Number(els.inputEntry.value) : null,
-        riskFloor: els.inputRiskFloor.value ? Number(els.inputRiskFloor.value) : null
+        riskFloor: els.inputRiskFloor.value ? Number(els.inputRiskFloor.value) : null,
+        alertEnabled: Boolean(els.inputAlertEnabled.checked)
       });
       await fetch(`${WORKER_BASE}/targets`, {
         method: "POST",
@@ -989,6 +1044,10 @@
       });
       await loadDashboard();
     });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => null);
+    }
 
     (async () => {
       await loadDisruptors(true);
