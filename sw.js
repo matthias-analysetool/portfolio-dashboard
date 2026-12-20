@@ -1,20 +1,16 @@
-const CACHE_NAME = "portfolio-shell-v2";
+const CACHE_NAME = "portfolio-shell-v3";
 const SHELL_ASSETS = ["./", "./index.html", "./manifest.json"];
 const WORKER_BASE = "https://portfolio-api-proxy.infomail-matthias.workers.dev";
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS))
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_ASSETS)));
   self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))
-      )
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
@@ -24,6 +20,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const reqUrl = new URL(event.request.url);
   if (reqUrl.origin !== self.location.origin) return;
+
   event.respondWith(
     fetch(event.request)
       .then((res) => {
@@ -44,16 +41,17 @@ self.addEventListener("push", (event) => {
         url: "./",
         tag: "portfolio-alert",
       };
-      if (event.data) {
-        try {
+      try {
+        if (event.data) {
           const parsed = event.data.json();
           data = { ...data, ...parsed };
-        } catch (_) {
-          try {
-            data.body = event.data.text() || data.body;
-          } catch (__) {}
         }
+      } catch {
+        try {
+          if (event.data) data.body = event.data.text() || data.body;
+        } catch {}
       }
+
       await self.registration.showNotification(data.title, {
         body: data.body,
         tag: data.tag,
@@ -103,7 +101,7 @@ self.addEventListener("pushsubscriptionchange", (event) => {
             subscription: newSub.toJSON(),
           }),
         });
-      } catch (_) {}
+      } catch {}
     })()
   );
 });
