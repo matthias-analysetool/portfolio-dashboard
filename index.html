@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b1120" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="./manifest.json" />
@@ -40,29 +41,9 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    .app {
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 12px;
-      display: grid;
-      gap: 12px;
-    }
-
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px 14px;
-      min-width: 0;
-    }
-
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-    }
+    .app { max-width: 1120px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; min-width: 0; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
     .topbar h1 { margin: 0; font-size: 1.08rem; }
     .sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -80,22 +61,10 @@
     }
     button { cursor: pointer; }
     button:hover { border-color: var(--accent); }
-    button.primary, button.active {
-      background: var(--accent);
-      color: #082f49;
-      border-color: var(--accent);
-      font-weight: 700;
-    }
+    button.primary, button.active { background: var(--accent); color: #082f49; border-color: var(--accent); font-weight: 700; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
 
-    .banner {
-      display: none;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      border-radius: var(--radius);
-      padding: 10px 12px;
-      font-size: 0.83rem;
-    }
+    .banner { display: none; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.45); border-radius: var(--radius); padding: 10px 12px; font-size: 0.83rem; }
     .banner.show { display: block; }
     .banner.warn { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.5); }
 
@@ -108,79 +77,31 @@
     .kpi .lbl { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; }
     .kpi .val { font-size: 1.15rem; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
 
-    .pill {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 6px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      border: 1px solid var(--border);
-      background: var(--surface-3);
-      white-space: nowrap;
-    }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; border: 1px solid var(--border); background: var(--surface-3); white-space: nowrap; }
     .pill-KAUFEN { border-color: var(--accent); background: var(--accent-soft); color: #bae6fd; }
     .pill-HALTEN { border-color: #475569; color: #e2e8f0; }
     .pill-VERKAUFEN { border-color: var(--sell); background: rgba(129, 140, 248, 0.16); color: #c7d2fe; }
     .pill-RISIKO { border-color: var(--warn); background: rgba(245, 158, 11, 0.18); color: #fde68a; }
 
     .asset-list { display: grid; gap: 10px; }
-    .asset-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow: hidden;
-      min-width: 0;
-    }
+    .asset-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; min-width: 0; }
     .asset-card.is-owned { border-color: rgba(34, 197, 94, 0.55); }
-
     .asset-head { padding: 12px; display: grid; gap: 10px; }
-    @media (min-width: 820px) {
-      .asset-head {
-        grid-template-columns: minmax(0, 1.5fr) minmax(115px, 0.7fr) auto;
-        align-items: center;
-      }
-    }
+    @media (min-width: 820px) { .asset-head { grid-template-columns: minmax(0, 1.5fr) minmax(115px, 0.7fr) auto; align-items: center; } }
 
     .asset-title-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .asset-name { font-weight: 700; font-size: 0.96rem; word-break: break-word; }
     .asset-price { font-size: 1.05rem; font-weight: 700; font-variant-numeric: tabular-nums; }
     .asset-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 
-    .check-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.78rem;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 5px 9px;
-      cursor: pointer;
-      user-select: none;
-    }
+    .check-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 5px 9px; cursor: pointer; user-select: none; }
     .check-chip input { min-height: auto; width: 15px; height: 15px; margin: 0; padding: 0; accent-color: var(--accent); }
     .check-chip.owned-chip input { accent-color: var(--ok); }
 
-    .toggle-btn {
-      font-size: 0.78rem;
-      padding: 6px 10px;
-      min-height: 32px;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .toggle-btn[aria-expanded="true"] {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: #bae6fd;
-    }
+    .toggle-btn { font-size: 0.78rem; padding: 6px 10px; min-height: 32px; display: inline-flex; align-items: center; gap: 5px; }
+    .toggle-btn[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); color: #bae6fd; }
 
-    .sub-panel {
-      border-top: 1px solid var(--border);
-      background: var(--surface-3);
-      padding: 12px;
-      min-width: 0;
-    }
+    .sub-panel { border-top: 1px solid var(--border); background: var(--surface-3); padding: 12px; min-width: 0; }
     .sub-panel[hidden] { display: none; }
 
     .metrics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -189,40 +110,16 @@
     .tile .lbl { font-size: 0.69rem; color: var(--muted); }
     .tile .val { font-size: 0.86rem; font-weight: 600; margin-top: 2px; word-break: break-word; }
 
-    .inline-form {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-      margin-top: 10px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
-    }
+    .inline-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
     @media (min-width: 720px) { .inline-form { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     .inline-form label { display: flex; flex-direction: column; gap: 3px; font-size: 0.74rem; color: var(--muted); }
 
     .chart-wrap { position: relative; height: 220px; width: 100%; margin-top: 10px; }
-
-    .news-item {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 11px;
-      margin-top: 8px;
-    }
+    .news-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; margin-top: 8px; }
     .news-item a { color: var(--text); text-decoration: none; font-weight: 600; font-size: 0.86rem; word-break: break-word; }
     .news-item a:hover { color: var(--accent); text-decoration: underline; }
 
-    .todo-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 0.84rem;
-    }
+    .todo-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.84rem; }
     .todo-item.done { opacity: 0.55; text-decoration: line-through; }
     .sparkline { width: 54px; height: 20px; flex-shrink: 0; }
   </style>
@@ -237,7 +134,7 @@
       <div class="row">
         <button id="syncAllBtn" class="primary" type="button">Alles aktualisieren</button>
         <button id="enablePushBtn" type="button">Handy-Push aktivieren</button>
-        <button id="testPushBtn" type="button">Test-Push</button>
+        <button id="testPushBtn" type="button" hidden>Test-Push</button>
         <input id="adminPinInput" type="password" placeholder="PIN (optional)" style="width:120px;" />
       </div>
     </header>
@@ -272,11 +169,9 @@
     </section>
 
     <section id="todoSection" class="card" style="display:grid;gap:8px;">
-      <div class="row" style="justify-content:space-between;">
-        <div>
-          <strong>To-Do-Übersicht (Mein Depot / Tatsächlich im Besitz)</strong>
-          <div class="sub">Automatische Signal-Aufgaben + eigene abhakbare Prüf-To-Dos</div>
-        </div>
+      <div>
+        <strong>To-Do-Übersicht (Mein Depot / Tatsächlich im Besitz)</strong>
+        <div class="sub">Automatische Signal-Aufgaben + eigene abhakbare Prüf-To-Dos</div>
       </div>
       <div id="autoTodoList" style="display:grid;gap:6px;"></div>
       <form id="todoForm" class="row" style="margin-top:4px;">
@@ -304,7 +199,6 @@
   <script>
     const WORKER_BASE = "https://portfolio-api-proxy.infomail-matthias.workers.dev";
     const PIN_KEY = "portfolio_admin_pin_session";
-    const CACHE_KEY = "portfolio_dashboard_cache_v1";
 
     const state = {
       items: [],
@@ -312,14 +206,13 @@
       todos: [],
       disruptors: [],
       fx: { usd_to_eur: 0.93 },
-      view: "OWNED",
+      view: "ALL",
       statusFilter: "ALL",
       search: "",
       openAnalysis: new Set(),
       openNews: new Set(),
       charts: new Map(),
       vapidPublicKey: null,
-      pushReady: false,
     };
 
     const $ = (id) => document.getElementById(id);
@@ -367,60 +260,55 @@
       return `<svg class="sparkline" viewBox="0 0 60 20" aria-label="Seitwärts"><polyline fill="none" stroke="#eab308" stroke-width="2.2" stroke-linecap="round" points="2,10 14,7 26,13 38,8 50,12 58,10"/></svg>`;
     }
 
-    function applyDashboardData(data, fromCache = false) {
-      state.items = data.items || [];
-      state.news = data.news || [];
-      state.todos = data.todos || [];
-      state.fx = data.fx || { usd_to_eur: 0.93 };
-
-      const ownedCount = state.items.filter((i) => i.is_owned).length;
-      const watchCount = state.items.length - ownedCount;
-      $("cntOwned").textContent = ownedCount;
-      $("cntWatch").textContent = watchCount;
-      $("cntAll").textContent = state.items.length;
-
-      $("kpiOwned").textContent = ownedCount;
-      $("kpiBuy").textContent = data.counts?.buy ?? 0;
-      $("kpiSell").textContent = data.counts?.sell ?? 0;
-      $("kpiRisk").textContent = data.counts?.risk ?? 0;
-      const suffix = fromCache ? " (Cache)" : "";
-      $("statusLine").textContent = `${state.items.length} Titel · 1 USD = ${Number(state.fx.usd_to_eur || 0.93).toFixed(4)} EUR · Stand: ${fmtDate(new Date().toISOString())}${suffix}`;
-
-      renderTodoSection();
-      renderAssetList();
+    function setActiveViewTab(viewName) {
+      state.view = viewName;
+      for (const b of document.querySelectorAll("[data-view]")) {
+        b.classList.toggle("active", b.dataset.view === viewName);
+      }
     }
 
     async function loadDashboard() {
       $("statusLine").textContent = "Lade Daten …";
-      const cachedRaw = localStorage.getItem(CACHE_KEY);
-      if (cachedRaw) {
-        try {
-          applyDashboardData(JSON.parse(cachedRaw), true);
-        } catch {}
-      }
-
       try {
         const res = await fetch(`${WORKER_BASE}/dashboard`);
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
-        localStorage.setItem(CACHE_KEY, JSON.stringify(data));
-        applyDashboardData(data, false);
+
+        state.items = Array.isArray(data.items) ? data.items : (Array.isArray(data.assets) ? data.assets : []);
+        state.news = Array.isArray(data.news) ? data.news : [];
+        state.todos = Array.isArray(data.todos) ? data.todos : [];
+        state.fx = data.fx || { usd_to_eur: 0.93 };
+
+        const ownedCount = state.items.filter((i) => i.is_owned).length;
+        const watchCount = state.items.length - ownedCount;
+        $("cntOwned").textContent = ownedCount;
+        $("cntWatch").textContent = watchCount;
+        $("cntAll").textContent = state.items.length;
+
+        $("kpiOwned").textContent = ownedCount;
+        $("kpiBuy").textContent = data.counts?.buy ?? state.items.filter((i) => i.action_status === "KAUFEN").length;
+        $("kpiSell").textContent = data.counts?.sell ?? state.items.filter((i) => i.action_status === "VERKAUFEN").length;
+        $("kpiRisk").textContent = data.counts?.risk ?? state.items.filter((i) => i.action_status === "RISIKO").length;
+        $("statusLine").textContent = `${state.items.length} Titel · 1 USD = ${Number(state.fx.usd_to_eur || 0.93).toFixed(4)} EUR · Stand: ${fmtDate(new Date().toISOString())}`;
+
+        setActiveViewTab(state.view);
+        showBanner("");
+        renderTodoSection();
+        renderAssetList();
       } catch (err) {
-        showBanner(`Worker-Endpunkt /dashboard nicht erreichbar (${err.message}). Prüfe den Cloudflare Worker; Push- und SW-Tests bleiben nutzbar.`, true);
-        if (!state.items.length) {
-          $("assetList").innerHTML = `<div class="card sub">Keine Daten geladen – <strong>/dashboard</strong> liefert aktuell einen Fehler. Nutze oben <em>Handy-Push aktivieren</em> oder <em>Test-Push</em> und prüfe die Worker-Routen.</div>`;
-        }
-        $("statusLine").textContent = "Worker-Fehler (404/Netzwerk)";
+        showBanner(`Ladefehler: ${err.message}`, true);
+        $("statusLine").textContent = "Verbindungsfehler";
       }
     }
 
     function renderTodoSection() {
-      const show = state.view === "OWNED";
+      const show = state.view === "OWNED" || state.view === "ALL";
       $("todoSection").style.display = show ? "grid" : "none";
       if (!show) return;
 
       const ownedItems = state.items.filter((i) => i.is_owned);
-      $("todoSymbol").innerHTML = `<option value="">Allgemein</option>` + ownedItems.map((i) => `<option value="${esc(i.symbol)}">${esc(i.symbol)}</option>`).join("");
+      $("todoSymbol").innerHTML = `<option value="">Allgemein</option>` +
+        ownedItems.map((i) => `<option value="${esc(i.symbol)}">${esc(i.symbol)}</option>`).join("");
 
       const signalTodos = ownedItems.filter((i) => ["KAUFEN", "VERKAUFEN", "RISIKO"].includes(i.action_status));
       $("autoTodoList").innerHTML = signalTodos.length
@@ -464,7 +352,7 @@
       return state.items.filter((i) => {
         if (state.view === "OWNED" && !i.is_owned) return false;
         if (state.view === "WATCH" && i.is_owned) return false;
-        if (state.statusFilter !== "ALL" && i.action_status !== state.statusFilter) return false;
+        if (state.statusFilter !== "ALL" && (i.action_status || "OFFEN") !== state.statusFilter) return false;
         if (state.search) {
           const hay = `${i.name} ${i.symbol} ${i.wkn || ""} ${i.isin || ""}`.toLowerCase();
           if (!hay.includes(state.search.toLowerCase())) return false;
@@ -477,7 +365,7 @@
       const list = getFilteredItems();
       if (!list.length) {
         const hint = state.view === "OWNED"
-          ? "Noch keine Titel im Depot markiert. Wechsle zu „Beobachtungsliste“ oder „Alle Titel“ und setze den Haken „Im Depot“."
+          ? "Noch keine Titel im Depot markiert. Wechsle zu „Alle Titel“ und setze den Haken „Im Depot“."
           : "Keine passenden Titel für diesen Filter.";
         $("assetList").innerHTML = `<div class="card sub">${hint}</div>`;
         return;
@@ -488,6 +376,7 @@
         const nOpen = state.openNews.has(item.symbol);
         const itemNews = state.news.filter((n) => n.symbol === item.symbol);
         const r = item.report || {};
+        const status = item.action_status || "OFFEN";
         const idText = [item.symbol, item.wkn ? `WKN ${item.wkn}` : "", item.isin ? `ISIN ${item.isin}` : ""].filter(Boolean).join(" · ");
 
         return `
@@ -495,17 +384,17 @@
             <div class="asset-head">
               <div style="min-width:0;">
                 <div class="asset-title-line">
-                  <span class="pill pill-${esc(item.action_status)}">${esc(item.action_status)}</span>
+                  <span class="pill pill-${esc(status)}">${esc(status)}</span>
                   <span class="asset-name">${esc(item.name)}</span>
                 </div>
-                <div class="sub">${esc(idText)} · ${esc(item.position_text)}</div>
+                <div class="sub">${esc(idText)} · ${esc(item.position_text || "Kein Kurs")}</div>
               </div>
 
               <div class="row" style="gap:8px;">
-                ${sparkline(item.action_status, item.week52_pos_pct)}
+                ${sparkline(status, item.week52_pos_pct)}
                 <div>
                   <div class="asset-price">${fmtEur(item.price_eur)}</div>
-                  <div class="sub">${item.latest_currency !== "EUR" && item.latest_price ? `${item.latest_price.toFixed(2)} ${esc(item.latest_currency)}` : ""}</div>
+                  <div class="sub">${item.latest_currency && item.latest_currency !== "EUR" && item.latest_price ? `${Number(item.latest_price).toFixed(2)} ${esc(item.latest_currency)}` : ""}</div>
                 </div>
               </div>
 
@@ -592,7 +481,7 @@
             headers: getPinHeaders(),
             body: JSON.stringify({ symbol: sym, alert_enabled: cb.checked }),
           });
-          if (!res.ok) { showBanner("Alarm-Status konnte nicht gespeichert werden (PIN prüfen).", true); cb.checked = !cb.checked; return; }
+          if (!res.ok) { showBanner("Alarm-Status konnte nicht gespeichert werden.", true); cb.checked = !cb.checked; return; }
           showBanner(cb.checked ? `Hintergrund-Push für ${sym} aktiviert.` : `Push für ${sym} deaktiviert.`);
           await loadDashboard();
         });
@@ -622,20 +511,12 @@
             fetch(`${WORKER_BASE}/targets`, {
               method: "POST",
               headers: getPinHeaders(),
-              body: JSON.stringify({
-                symbol: sym,
-                buy_target_eur: fd.get("buy"),
-                sell_target_eur: fd.get("sell"),
-              }),
+              body: JSON.stringify({ symbol: sym, buy_target_eur: fd.get("buy"), sell_target_eur: fd.get("sell") }),
             }),
             fetch(`${WORKER_BASE}/toggle-owned`, {
               method: "POST",
               headers: getPinHeaders(),
-              body: JSON.stringify({
-                symbol: sym,
-                entry_price_eur: fd.get("entry"),
-                risk_floor_eur: fd.get("floor"),
-              }),
+              body: JSON.stringify({ symbol: sym, entry_price_eur: fd.get("entry"), risk_floor_eur: fd.get("floor") }),
             }),
           ]);
           showBanner(`Zielwerte & Risiko-Floor für ${sym} in Supabase gespeichert.`);
@@ -649,12 +530,9 @@
       if (dqEl) {
         try {
           const d = await (await fetch(`${WORKER_BASE}/dual-quote?symbol=${encodeURIComponent(sym)}`)).json();
-          if (d.ok) {
-            dqEl.textContent = `${d.usQuote ? fmtEur(d.usQuote.price_eur) : "–"} / ${d.euQuote ? fmtEur(d.euQuote.price) : "–"}`;
-          }
+          if (d.ok) dqEl.textContent = `${d.usQuote ? fmtEur(d.usQuote.price_eur) : "–"} / ${d.euQuote ? fmtEur(d.euQuote.price) : "–"}`;
         } catch {}
       }
-
       const canvas = document.getElementById(`chart-${sym}`);
       if (!canvas) return;
       try {
@@ -662,17 +540,18 @@
         if (!hist.ok || !Array.isArray(hist.series)) return;
         const old = state.charts.get(sym);
         if (old) old.destroy();
-
         const fx = hist.currency === "EUR" ? 1 : state.fx.usd_to_eur;
-        const chart = new Chart(canvas, {
-          type: "line",
-          data: {
-            labels: hist.series.map((p) => p.date),
-            datasets: [{ label: `${sym} (ca. EUR)`, data: hist.series.map((p) => Number((p.close * fx).toFixed(2))), borderColor: "#38bdf8", borderWidth: 2, pointRadius: 0, tension: 0.15 }],
-          },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#cbd5e1" } } } },
-        });
-        state.charts.set(sym, chart);
+        state.charts.set(
+          sym,
+          new Chart(canvas, {
+            type: "line",
+            data: {
+              labels: hist.series.map((p) => p.date),
+              datasets: [{ label: `${sym} (ca. EUR)`, data: hist.series.map((p) => Number((p.close * fx).toFixed(2))), borderColor: "#38bdf8", borderWidth: 2, pointRadius: 0, tension: 0.15 }],
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#cbd5e1" } } } },
+          })
+        );
       } catch {}
     }
 
@@ -684,32 +563,25 @@
     }
 
     async function initPushSupport() {
-      if (isIos() && !isStandalonePwa()) {
-        $("iosHintBanner").classList.add("show");
-      }
+      if (isIos() && !isStandalonePwa()) $("iosHintBanner").classList.add("show");
       try {
-        const res = await fetch(`${WORKER_BASE}/push-config`);
-        if (res.ok) {
-          const cfg = await res.json();
-          state.vapidPublicKey = cfg.vapidPublicKey || null;
-          state.pushReady = Boolean(cfg.webPushEnabled || cfg.ntfyFallbackEnabled || state.vapidPublicKey);
-        }
+        const cfg = await (await fetch(`${WORKER_BASE}/push-config`)).json();
+        state.vapidPublicKey = cfg.vapidPublicKey || null;
+        if (cfg.webPushEnabled || cfg.ntfyFallbackEnabled) $("testPushBtn").hidden = false;
       } catch {}
 
-      if ("serviceWorker" in navigator) {
+      if ("serviceWorker" in navigator && "PushManager" in window && state.vapidPublicKey) {
         try {
           const reg = await navigator.serviceWorker.register("./sw.js", { scope: "./" });
-          if ("PushManager" in window && state.vapidPublicKey) {
-            const existing = await reg.pushManager.getSubscription();
-            if (existing) {
-              $("enablePushBtn").textContent = "Handy-Push aktiv";
-              $("enablePushBtn").classList.add("active");
-              fetch(`${WORKER_BASE}/push-subscribe`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ subscription: existing.toJSON() }),
-              }).catch(() => {});
-            }
+          const existing = await reg.pushManager.getSubscription();
+          if (existing) {
+            $("enablePushBtn").textContent = "Handy-Push aktiv";
+            $("enablePushBtn").classList.add("active");
+            fetch(`${WORKER_BASE}/push-subscribe`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ subscription: existing.toJSON() }),
+            }).catch(() => {});
           }
         } catch {}
       }
@@ -721,11 +593,11 @@
         return;
       }
       if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-        showBanner("Dieser Browser unterstützt kein Web Push. Alternativ ntfy.sh im Worker aktivieren.", true);
+        showBanner("Dieser Browser unterstützt kein Web Push.", true);
         return;
       }
       if (!state.vapidPublicKey) {
-        showBanner("Im Cloudflare Worker fehlt noch das Secret VAPID_PUBLIC_KEY (oder /push-config liefert 404).", true);
+        showBanner("Im Cloudflare Worker fehlt VAPID_PUBLIC_KEY.", true);
         return;
       }
       try {
@@ -744,7 +616,8 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ subscription: sub.toJSON() }),
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
         $("enablePushBtn").textContent = "Handy-Push aktiv";
         $("enablePushBtn").classList.add("active");
         $("testPushBtn").hidden = false;
@@ -758,7 +631,7 @@
       try {
         const res = await fetch(`${WORKER_BASE}/push-test`, { method: "POST", headers: getPinHeaders() });
         const d = await res.json();
-        showBanner(d.ok ? `Test-Push gesendet (Web Push: ${d.sentWebPush}, ntfy: ${d.sentNtfy ? "ja" : "nein"}).` : `Fehler: ${d.error || res.status}`, !d.ok);
+        showBanner(d.ok ? `Test-Push gesendet (Web Push: ${d.sentWebPush ?? 0}, fehlgeschlagen: ${d.failed ?? 0}).` : `Fehler: ${d.error}`, !d.ok);
       } catch (err) {
         showBanner(`Test-Push Fehler: ${err.message}`, true);
       }
@@ -766,9 +639,7 @@
 
     for (const btn of document.querySelectorAll("[data-view]")) {
       btn.addEventListener("click", () => {
-        for (const b of document.querySelectorAll("[data-view]")) b.classList.remove("active");
-        btn.classList.add("active");
-        state.view = btn.dataset.view;
+        setActiveViewTab(btn.dataset.view);
         renderTodoSection();
         renderAssetList();
       });
@@ -814,18 +685,14 @@
         $("toggleDisruptorsBtn").setAttribute("aria-expanded", "true");
         $("toggleDisruptorsBtn").textContent = "− Ausblenden";
         if (!state.disruptors.length) {
-          try {
-            const d = await (await fetch(`${WORKER_BASE}/disruptors`)).json();
-            state.disruptors = d.items || [];
-            panel.innerHTML = state.disruptors.map((x) => `
-              <div class="tile">
-                <div class="lbl">${esc(x.early_indicator_score)}/100 · ${esc(x.sector_theme)}</div>
-                <div class="val">${esc(x.asset?.name || x.symbol)} (${esc(x.symbol)})</div>
-                <div class="sub">${esc(x.backlog_text || "")} · Risiko: ${esc(x.risk_flag || "")}</div>
-              </div>`).join("");
-          } catch {
-            panel.innerHTML = `<div class="sub">Disruptoren konnten nicht geladen werden (Worker-Route prüfen).</div>`;
-          }
+          const d = await (await fetch(`${WORKER_BASE}/disruptors`)).json();
+          state.disruptors = d.items || [];
+          panel.innerHTML = state.disruptors.map((x) => `
+            <div class="tile">
+              <div class="lbl">${esc(x.early_indicator_score)}/100 · ${esc(x.sector_theme)}</div>
+              <div class="val">${esc(x.asset?.name || x.symbol)} (${esc(x.symbol)})</div>
+              <div class="sub">${esc(x.backlog_text || "")} · Risiko: ${esc(x.risk_flag || "")}</div>
+            </div>`).join("");
         }
       } else {
         panel.setAttribute("hidden", "");
