@@ -251,10 +251,12 @@
     }
 
     function sparkline(status, w52Pos) {
-      if (status === "RISIKO" || (Number.isFinite(Number(w52Pos)) && Number(w52Pos) <= 25)) {
+      const hasPos = w52Pos !== null && w52Pos !== undefined && w52Pos !== "" && Number.isFinite(Number(w52Pos));
+      const pos = hasPos ? Number(w52Pos) : null;
+      if (status === "RISIKO" || (pos !== null && pos <= 25)) {
         return `<svg class="sparkline" viewBox="0 0 60 20" aria-label="Abwärts"><polyline fill="none" stroke="#ef4444" stroke-width="2.4" stroke-linecap="round" points="2,3 14,7 26,6 38,12 58,17"/></svg>`;
       }
-      if (status === "VERKAUFEN" || (Number.isFinite(Number(w52Pos)) && Number(w52Pos) >= 75)) {
+      if (status === "VERKAUFEN" || (pos !== null && pos >= 75)) {
         return `<svg class="sparkline" viewBox="0 0 60 20" aria-label="Aufwärts"><polyline fill="none" stroke="#22c55e" stroke-width="2.4" stroke-linecap="round" points="2,17 15,13 28,14 42,7 58,3"/></svg>`;
       }
       return `<svg class="sparkline" viewBox="0 0 60 20" aria-label="Seitwärts"><polyline fill="none" stroke="#eab308" stroke-width="2.2" stroke-linecap="round" points="2,10 14,7 26,13 38,8 50,12 58,10"/></svg>`;
