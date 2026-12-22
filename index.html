@@ -82,12 +82,13 @@
     .pill-HALTEN { border-color: #475569; color: #e2e8f0; }
     .pill-VERKAUFEN { border-color: var(--sell); background: rgba(129, 140, 248, 0.16); color: #c7d2fe; }
     .pill-RISIKO { border-color: var(--warn); background: rgba(245, 158, 11, 0.18); color: #fde68a; }
+    .pill-OFFEN { border-color: #334155; color: var(--muted); }
 
     .asset-list { display: grid; gap: 10px; }
     .asset-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; min-width: 0; }
     .asset-card.is-owned { border-color: rgba(34, 197, 94, 0.55); }
     .asset-head { padding: 12px; display: grid; gap: 10px; }
-    @media (min-width: 820px) { .asset-head { grid-template-columns: minmax(0, 1.5fr) minmax(115px, 0.7fr) auto; align-items: center; } }
+    @media (min-width: 900px) { .asset-head { grid-template-columns: minmax(0, 1.4fr) minmax(115px, 0.65fr) auto; align-items: center; } }
 
     .asset-title-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .asset-name { font-weight: 700; font-size: 0.96rem; word-break: break-word; }
@@ -104,6 +105,11 @@
     .sub-panel { border-top: 1px solid var(--border); background: var(--surface-3); padding: 12px; min-width: 0; }
     .sub-panel[hidden] { display: none; }
 
+    .range-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .range-group { display: flex; flex-wrap: wrap; gap: 5px; }
+    .range-btn { font-size: 0.76rem; padding: 5px 10px; min-height: 30px; }
+    .range-btn.active { background: var(--accent); color: #082f49; border-color: var(--accent); font-weight: 700; }
+
     .metrics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     @media (min-width: 680px) { .metrics-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     .tile { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; min-width: 0; }
@@ -114,7 +120,7 @@
     @media (min-width: 720px) { .inline-form { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     .inline-form label { display: flex; flex-direction: column; gap: 3px; font-size: 0.74rem; color: var(--muted); }
 
-    .chart-wrap { position: relative; height: 220px; width: 100%; margin-top: 10px; }
+    .chart-wrap { position: relative; height: 240px; width: 100%; margin-top: 8px; }
     .news-item { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; margin-top: 8px; }
     .news-item a { color: var(--text); text-decoration: none; font-weight: 600; font-size: 0.86rem; word-break: break-word; }
     .news-item a:hover { color: var(--accent); text-decoration: underline; }
@@ -158,6 +164,7 @@
           <option value="KAUFEN">Nur KAUFEN</option>
           <option value="HALTEN">Nur HALTEN</option>
           <option value="VERKAUFEN">Nur VERKAUFEN</option>
+          <option value="OFFEN">Nur OFFEN</option>
         </select>
       </div>
       <div class="kpi-grid">
@@ -209,8 +216,11 @@
       view: "ALL",
       statusFilter: "ALL",
       search: "",
+      openChart: new Set(),
       openAnalysis: new Set(),
       openNews: new Set(),
+      chartRange: new Map(),
+      chartCompare: new Map(),
       charts: new Map(),
       vapidPublicKey: null,
     };
@@ -229,6 +239,14 @@
       if (!iso) return "–";
       const d = new Date(iso);
       return Number.isNaN(d.getTime()) ? iso : d.toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    }
+    function fxForCurrency(cur) {
+      const c = String(cur || "USD").toUpperCase();
+      if (c === "EUR") return 1;
+      if (c === "HKD") return (state.fx.usd_to_eur || 0.93) / 7.78;
+      if (c === "GBP") return (state.fx.usd_to_eur || 0.93) * 1.27;
+      if (c === "CHF") return (state.fx.usd_to_eur || 0.93) * 1.13;
+      return state.fx.usd_to_eur || 0.93;
     }
     function showBanner(msg, isWarn = false) {
       const el = $("infoBanner");
@@ -374,12 +392,21 @@
       }
 
       $("assetList").innerHTML = list.map((item) => {
+        const cOpen = state.openChart.has(item.symbol);
         const aOpen = state.openAnalysis.has(item.symbol);
         const nOpen = state.openNews.has(item.symbol);
+        const activeRange = state.chartRange.get(item.symbol) || "1y";
+        const activeCompare = state.chartCompare.get(item.symbol) || "";
         const itemNews = state.news.filter((n) => n.symbol === item.symbol);
         const r = item.report || {};
         const status = item.action_status || "OFFEN";
         const idText = [item.symbol, item.wkn ? `WKN ${item.wkn}` : "", item.isin ? `ISIN ${item.isin}` : ""].filter(Boolean).join(" · ");
+
+        const compareOptions = `<option value="">Kein Vergleich</option>` +
+          state.items
+            .filter((other) => other.symbol !== item.symbol)
+            .map((other) => `<option value="${esc(other.symbol)}" ${other.symbol === activeCompare ? "selected" : ""}>${esc(other.name)} (${esc(other.symbol)})</option>`)
+            .join("");
 
         return `
           <article class="asset-card ${item.is_owned ? "is-owned" : ""}" data-card="${esc(item.symbol)}">
@@ -409,6 +436,9 @@
                   <input type="checkbox" data-alert="${esc(item.symbol)}" ${item.alert_enabled ? "checked" : ""} />
                   <span>Push</span>
                 </label>
+                <button type="button" class="toggle-btn" data-toggle-chart="${esc(item.symbol)}" aria-expanded="${cOpen}" aria-controls="chartpanel-${esc(item.symbol)}">
+                  ${cOpen ? "−" : "+"} Kursverlauf
+                </button>
                 <button type="button" class="toggle-btn" data-toggle-analysis="${esc(item.symbol)}" aria-expanded="${aOpen}" aria-controls="analysis-${esc(item.symbol)}">
                   ${aOpen ? "−" : "+"} Genaue Analyse
                 </button>
@@ -416,6 +446,21 @@
                   ${nOpen ? "−" : "+"} Nachrichten (${itemNews.length})
                 </button>
               </div>
+            </div>
+
+            <div id="chartpanel-${esc(item.symbol)}" class="sub-panel" ${cOpen ? "" : "hidden"}>
+              <div class="range-bar">
+                <div class="range-group" role="group" aria-label="Zeitraum wählen">
+                  ${[["1d", "Tag (1T)"], ["1w", "Woche (1W)"], ["1y", "Jahr (1J)"], ["max", "Insgesamt"]].map(
+                    ([key, label]) => `<button type="button" class="range-btn ${activeRange === key ? "active" : ""}" data-range-sym="${esc(item.symbol)}" data-range-val="${key}">${label}</button>`
+                  ).join("")}
+                </div>
+                <select data-compare-sym="${esc(item.symbol)}" aria-label="Mit anderem Titel vergleichen" style="min-height:32px;font-size:0.78rem;">
+                  ${compareOptions}
+                </select>
+              </div>
+              <div id="chartinfo-${esc(item.symbol)}" class="sub">Lade Kursverlauf …</div>
+              <div class="chart-wrap"><canvas id="chart-${esc(item.symbol)}"></canvas></div>
             </div>
 
             <div id="analysis-${esc(item.symbol)}" class="sub-panel" ${aOpen ? "" : "hidden"}>
@@ -430,8 +475,6 @@
                 <div class="tile"><div class="lbl">KGV / Forward</div><div class="val">${r.pe_ratio ?? "–"} / ${r.forward_pe ?? "–"}</div></div>
               </div>
               <p class="sub" style="margin:8px 0 0;"><strong>Risikoanalyse:</strong> ${esc(r.risk_details || item.investment_thesis || "Keine Detailnotiz hinterlegt.")}</p>
-
-              <div class="chart-wrap"><canvas id="chart-${esc(item.symbol)}"></canvas></div>
 
               <form class="inline-form" data-save-form="${esc(item.symbol)}">
                 <label>Soll-Kauf (€)<input name="buy" type="number" step="0.01" value="${item.buy_target_eur ?? ""}" /></label>
@@ -457,9 +500,8 @@
       }).join("");
 
       bindCardEvents();
-      for (const sym of state.openAnalysis) {
-        loadInlineAnalysisExtras(sym);
-      }
+      for (const sym of state.openChart) loadHistoryChart(sym);
+      for (const sym of state.openAnalysis) loadDualQuote(sym);
     }
 
     function bindCardEvents() {
@@ -471,7 +513,12 @@
             headers: getPinHeaders(),
             body: JSON.stringify({ symbol: sym, is_owned: cb.checked }),
           });
-          if (!res.ok) { showBanner("Speichern fehlgeschlagen (ggf. PIN prüfen).", true); cb.checked = !cb.checked; return; }
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            showBanner(`Speichern fehlgeschlagen: ${err.error || res.status}`, true);
+            cb.checked = !cb.checked;
+            return;
+          }
           await loadDashboard();
         });
       }
@@ -483,9 +530,36 @@
             headers: getPinHeaders(),
             body: JSON.stringify({ symbol: sym, alert_enabled: cb.checked }),
           });
-          if (!res.ok) { showBanner("Alarm-Status konnte nicht gespeichert werden.", true); cb.checked = !cb.checked; return; }
+          if (!res.ok) {
+            const err = await res.json().catch(() => ({}));
+            showBanner(`Push-Status konnte nicht gespeichert werden: ${err.error || res.status}`, true);
+            cb.checked = !cb.checked;
+            return;
+          }
           showBanner(cb.checked ? `Hintergrund-Push für ${sym} aktiviert.` : `Push für ${sym} deaktiviert.`);
           await loadDashboard();
+        });
+      }
+      for (const btn of $("assetList").querySelectorAll("[data-toggle-chart]")) {
+        btn.addEventListener("click", () => {
+          const sym = btn.dataset.toggleChart;
+          if (state.openChart.has(sym)) state.openChart.delete(sym);
+          else state.openChart.add(sym);
+          renderAssetList();
+        });
+      }
+      for (const btn of $("assetList").querySelectorAll("[data-range-sym]")) {
+        btn.addEventListener("click", () => {
+          const sym = btn.dataset.rangeSym;
+          state.chartRange.set(sym, btn.dataset.rangeVal);
+          renderAssetList();
+        });
+      }
+      for (const sel of $("assetList").querySelectorAll("[data-compare-sym]")) {
+        sel.addEventListener("change", () => {
+          const sym = sel.dataset.compareSym;
+          state.chartCompare.set(sym, sel.value);
+          renderAssetList();
         });
       }
       for (const btn of $("assetList").querySelectorAll("[data-toggle-analysis]")) {
@@ -527,34 +601,115 @@
       }
     }
 
-    async function loadInlineAnalysisExtras(sym) {
+    async function loadDualQuote(sym) {
       const dqEl = document.getElementById(`dq-${sym}`);
-      if (dqEl) {
-        try {
-          const d = await (await fetch(`${WORKER_BASE}/dual-quote?symbol=${encodeURIComponent(sym)}`)).json();
-          if (d.ok) dqEl.textContent = `${d.usQuote ? fmtEur(d.usQuote.price_eur) : "–"} / ${d.euQuote ? fmtEur(d.euQuote.price) : "–"}`;
-        } catch {}
-      }
-      const canvas = document.getElementById(`chart-${sym}`);
-      if (!canvas) return;
+      if (!dqEl) return;
       try {
-        const hist = await (await fetch(`${WORKER_BASE}/history?symbol=${encodeURIComponent(sym)}`)).json();
-        if (!hist.ok || !Array.isArray(hist.series)) return;
+        const d = await (await fetch(`${WORKER_BASE}/dual-quote?symbol=${encodeURIComponent(sym)}`)).json();
+        dqEl.textContent = d.ok
+          ? `${d.usQuote ? fmtEur(d.usQuote.price_eur) : "–"} / ${d.euQuote ? fmtEur(d.euQuote.price_eur ?? d.euQuote.price) : "–"}`
+          : "Nicht verfügbar";
+      } catch {
+        dqEl.textContent = "Fehler";
+      }
+    }
+
+    async function loadHistoryChart(sym) {
+      const canvas = document.getElementById(`chart-${sym}`);
+      const infoEl = document.getElementById(`chartinfo-${sym}`);
+      if (!canvas) return;
+
+      const range = state.chartRange.get(sym) || "1y";
+      const compareSym = state.chartCompare.get(sym) || "";
+
+      try {
+        const fetches = [fetch(`${WORKER_BASE}/history?symbol=${encodeURIComponent(sym)}&range=${encodeURIComponent(range)}`).then((r) => r.json())];
+        if (compareSym) {
+          fetches.push(fetch(`${WORKER_BASE}/history?symbol=${encodeURIComponent(compareSym)}&range=${encodeURIComponent(range)}`).then((r) => r.json()));
+        }
+        const [mainHist, cmpHist] = await Promise.all(fetches);
+        if (!mainHist?.ok || !Array.isArray(mainHist.series) || !mainHist.series.length) {
+          if (infoEl) infoEl.textContent = "Keine Kursdaten für diesen Zeitraum verfügbar.";
+          return;
+        }
+
         const old = state.charts.get(sym);
         if (old) old.destroy();
-        const fx = hist.currency === "EUR" ? 1 : state.fx.usd_to_eur;
+
+        const isCompare = Boolean(compareSym && cmpHist?.ok && Array.isArray(cmpHist.series) && cmpHist.series.length);
+        const fxMain = fxForCurrency(mainHist.currency);
+        const mainStart = mainHist.series[0].close;
+        const mainEnd = mainHist.series[mainHist.series.length - 1].close;
+        const mainPerfPct = mainStart > 0 ? (((mainEnd - mainStart) / mainStart) * 100).toFixed(2) : "0.00";
+
+        const datasets = [
+          {
+            label: isCompare ? `${sym} (%)` : `${sym} (ca. EUR)`,
+            data: mainHist.series.map((pt) =>
+              isCompare
+                ? Number((((pt.close - mainStart) / mainStart) * 100).toFixed(2))
+                : Number((pt.close * fxMain).toFixed(2))
+            ),
+            borderColor: "#38bdf8",
+            borderWidth: 2,
+            pointRadius: 0,
+            tension: 0.15,
+          },
+        ];
+
+        let infoText = `${sym}: ${mainPerfPct >= 0 ? "+" : ""}${mainPerfPct} % im gewählten Zeitraum`;
+
+        if (isCompare) {
+          const cmpStart = cmpHist.series[0].close;
+          const cmpEnd = cmpHist.series[cmpHist.series.length - 1].close;
+          const cmpPerfPct = cmpStart > 0 ? (((cmpEnd - cmpStart) / cmpStart) * 100).toFixed(2) : "0.00";
+          const cmpAligned = mainHist.series.map((pt) => {
+            let best = cmpHist.series[0];
+            let bestDiff = Math.abs((best.ts || 0) - (pt.ts || 0));
+            for (const c of cmpHist.series) {
+              const diff = Math.abs((c.ts || 0) - (pt.ts || 0));
+              if (diff < bestDiff) { bestDiff = diff; best = c; }
+            }
+            return Number((((best.close - cmpStart) / cmpStart) * 100).toFixed(2));
+          });
+          datasets.push({
+            label: `${compareSym} (%)`,
+            data: cmpAligned,
+            borderColor: "#f59e0b",
+            borderWidth: 2,
+            pointRadius: 0,
+            tension: 0.15,
+          });
+          infoText += ` · ${compareSym}: ${cmpPerfPct >= 0 ? "+" : ""}${cmpPerfPct} % (normiert ab 0 %)`;
+        }
+
+        if (infoEl) infoEl.textContent = infoText;
+
         state.charts.set(
           sym,
           new Chart(canvas, {
             type: "line",
-            data: {
-              labels: hist.series.map((p) => p.date),
-              datasets: [{ label: `${sym} (ca. EUR)`, data: hist.series.map((p) => Number((p.close * fx).toFixed(2))), borderColor: "#38bdf8", borderWidth: 2, pointRadius: 0, tension: 0.15 }],
+            data: { labels: mainHist.series.map((pt) => pt.date), datasets },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: "index", intersect: false },
+              plugins: { legend: { labels: { color: "#cbd5e1" } } },
+              scales: {
+                x: { ticks: { color: "#94a3b8", maxTicksLimit: 7 } },
+                y: {
+                  ticks: {
+                    color: "#94a3b8",
+                    callback: (val) => (isCompare ? `${val} %` : `${val} €`),
+                  },
+                },
+              },
             },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: "#cbd5e1" } } } },
           })
         );
-      } catch {}
+      } catch {
+        if (infoEl) infoEl.textContent = "Fehler beim Laden des Kursverlaufs.";
+      }
     }
 
     function isIos() {
@@ -664,14 +819,26 @@
 
     $("syncAllBtn").addEventListener("click", async () => {
       $("syncAllBtn").disabled = true;
-      showBanner("Aktualisiere Kurse und News …");
+      showBanner("Aktualisiere alle Kurse und News …");
       try {
-        await fetch(`${WORKER_BASE}/sync-quotes?batch=0&limit=10`, { method: "POST" });
-        await fetch(`${WORKER_BASE}/sync-quotes?batch=1&limit=10`, { method: "POST" });
-        await fetch(`${WORKER_BASE}/sync-quotes?batch=2&limit=10`, { method: "POST" });
-        await fetch(`${WORKER_BASE}/sync-news`, { method: "POST" });
+        let batch = 0;
+        let hasMore = true;
+        while (hasMore && batch < 10) {
+          const r = await fetch(`${WORKER_BASE}/sync-quotes?batch=${batch}&limit=10`, { method: "POST" });
+          const d = await r.json().catch(() => ({}));
+          hasMore = Boolean(d.hasMore);
+          batch++;
+        }
+        let nBatch = 0;
+        let nMore = true;
+        while (nMore && nBatch < 6) {
+          const r = await fetch(`${WORKER_BASE}/sync-news?batch=${nBatch}&limit=12`, { method: "POST" });
+          const d = await r.json().catch(() => ({}));
+          nMore = Boolean(d.hasMore);
+          nBatch++;
+        }
         await loadDashboard();
-        showBanner("Kurse, News und Signale wurden aktualisiert.");
+        showBanner("Alle Kurse, News und Signale wurden aktualisiert.");
       } catch (err) {
         showBanner(`Sync-Fehler: ${err.message}`, true);
       } finally {
