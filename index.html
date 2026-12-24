@@ -139,10 +139,10 @@
         <div id="statusLine" class="sub">Verbinde mit Server …</div>
       </div>
       <div class="row">
-        <select id="profileSelect" aria-label="Profil wählen" style="width:130px;">
-          <option value="matthias">Profil: matthias</option>
-          <option value="kollegin">Profil: kollegin</option>
-          <option value="default">Profil: default</option>
+        <select id="profileSelect" aria-label="Profil wählen" style="width:165px;">
+          <option value="matthias">Matthias</option>
+          <option value="elena">Elena</option>
+          <option value="default">Standardansicht</option>
         </select>
         <button id="syncAllBtn" class="primary" type="button">Alles aktualisieren</button>
         <button id="enablePushBtn" type="button">Handy-Push aktivieren</button>
@@ -224,6 +224,16 @@
   <script>
     const WORKER_BASE = "https://portfolio-api-proxy.infomail-matthias.workers.dev";
     const PIN_KEY = "portfolio_admin_pin_session";
+
+    const PROFILE_LABELS = {
+      matthias: "Matthias",
+      elena: "Elena",
+      default: "Standardansicht",
+    };
+
+    function profileLabel(id) {
+      return PROFILE_LABELS[id] || id;
+    }
 
     function getInitialProfile() {
       const p = new URLSearchParams(location.search).get("profile") || localStorage.getItem("portfolio_profile_id") || "matthias";
@@ -318,7 +328,7 @@
       if (![...sel.options].some((o) => o.value === state.profileId)) {
         const opt = document.createElement("option");
         opt.value = state.profileId;
-        opt.textContent = `Profil: ${state.profileId}`;
+        opt.textContent = profileLabel(state.profileId);
         sel.appendChild(opt);
       }
       sel.value = state.profileId;
@@ -348,7 +358,7 @@
         $("kpiBuy").textContent = data.counts?.buy ?? state.items.filter((i) => i.action_status === "KAUFEN").length;
         $("kpiSell").textContent = data.counts?.sell ?? state.items.filter((i) => i.action_status === "VERKAUFEN").length;
         $("kpiRisk").textContent = data.counts?.risk ?? state.items.filter((i) => i.action_status === "RISIKO").length;
-        $("statusLine").textContent = `Profil: ${state.profileId} · ${state.items.length} Titel · 1 USD = ${Number(state.fx.usd_to_eur || 0.93).toFixed(4)} EUR`;
+        $("statusLine").textContent = `Ansicht: ${profileLabel(state.profileId)} · ${state.items.length} Titel · 1 USD = ${Number(state.fx.usd_to_eur || 0.93).toFixed(4)} EUR`;
 
         setActiveViewTab(state.view);
         showBanner("");
@@ -424,7 +434,7 @@
       const list = getFilteredItems();
       if (!list.length) {
         const hint = state.view === "OWNED"
-          ? "Noch keine Titel in diesem Profil als „Im Depot“ markiert. Wechsle zu „Alle Titel“ und setze den Haken."
+          ? "Noch keine Titel in dieser Ansicht als „Im Depot“ markiert. Wechsle zu „Alle Titel“ und setze den Haken."
           : "Keine passenden Titel für diesen Filter.";
         $("assetList").innerHTML = `<div class="card sub">${hint}</div>`;
         return;
@@ -520,7 +530,7 @@
                 <label>Soll-Verkauf (€)<input name="sell" type="number" step="0.01" value="${item.sell_target_eur ?? ""}" /></label>
                 <label>Mein Einstand (€)<input name="entry" type="number" step="0.01" value="${item.entry_price_eur ?? ""}" /></label>
                 <label>Risiko-Floor (€)<input name="floor" type="number" step="0.01" value="${item.risk_floor_eur ?? ""}" /></label>
-                <button type="submit" class="primary" style="grid-column:1/-1;">Grenzwerte &amp; Risiko für Profil „${esc(state.profileId)}“ speichern</button>
+                <button type="submit" class="primary" style="grid-column:1/-1;">Grenzwerte &amp; Risiko für ${esc(profileLabel(state.profileId))} speichern</button>
               </form>
             </div>
 
@@ -575,7 +585,7 @@
             cb.checked = !cb.checked;
             return;
           }
-          showBanner(cb.checked ? `Push für ${sym} (${state.profileId}) aktiviert.` : `Push für ${sym} deaktiviert.`);
+          showBanner(cb.checked ? `Push für ${sym} (${profileLabel(state.profileId)}) aktiviert.` : `Push für ${sym} deaktiviert.`);
           await loadDashboard();
         });
       }
@@ -634,7 +644,7 @@
               body: JSON.stringify({ symbol: sym, entry_price_eur: fd.get("entry"), risk_floor_eur: fd.get("floor"), profile_id: state.profileId }),
             }),
           ]);
-          showBanner(`Zielwerte & Risiko-Floor für ${sym} (${state.profileId}) gespeichert.`);
+          showBanner(`Zielwerte & Risiko-Floor für ${sym} (${profileLabel(state.profileId)}) gespeichert.`);
           await loadDashboard();
         });
       }
