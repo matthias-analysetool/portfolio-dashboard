@@ -128,6 +128,7 @@
     .todo-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 0.84rem; }
     .todo-item.done { opacity: 0.55; text-decoration: line-through; }
     .sparkline { width: 54px; height: 20px; flex-shrink: 0; }
+    .search-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
   </style>
 </head>
 <body>
@@ -138,10 +139,15 @@
         <div id="statusLine" class="sub">Verbinde mit Server …</div>
       </div>
       <div class="row">
+        <select id="profileSelect" aria-label="Profil wählen" style="width:130px;">
+          <option value="matthias">Profil: matthias</option>
+          <option value="kollegin">Profil: kollegin</option>
+          <option value="default">Profil: default</option>
+        </select>
         <button id="syncAllBtn" class="primary" type="button">Alles aktualisieren</button>
         <button id="enablePushBtn" type="button">Handy-Push aktivieren</button>
         <button id="testPushBtn" type="button" hidden>Test-Push</button>
-        <input id="adminPinInput" type="password" placeholder="PIN (optional)" style="width:120px;" />
+        <input id="adminPinInput" type="password" placeholder="PIN (optional)" style="width:115px;" />
       </div>
     </header>
 
@@ -157,7 +163,8 @@
         <button type="button" data-view="ALL" role="tab">Alle Titel (<span id="cntAll">0</span>)</button>
       </div>
       <div class="row" style="justify-content:space-between;">
-        <input id="searchInput" type="search" placeholder="Suche (Name, Kürzel, WKN, ISIN)…" style="flex:1;min-width:180px;" />
+        <input id="searchInput" type="search" placeholder="Vorhandene filtern (Name, Kürzel, WKN)…" style="flex:1;min-width:180px;" />
+        <button id="openAddBoxBtn" type="button" class="primary">+ Neue Aktie</button>
         <select id="statusFilter" aria-label="Statusfilter">
           <option value="ALL">Alle Status</option>
           <option value="RISIKO">Nur RISIKO</option>
@@ -167,6 +174,17 @@
           <option value="OFFEN">Nur OFFEN</option>
         </select>
       </div>
+
+      <div id="addAssetBox" hidden style="background:var(--surface-3);border:1px solid var(--border);border-radius:10px;padding:10px;display:grid;gap:8px;">
+        <div class="row">
+          <input id="extSearchInput" type="text" placeholder="Ticker, Name oder ISIN (z. B. NOV.DE, LLY, DK0062498333)…" style="flex:1;min-width:180px;" />
+          <input id="extWknInput" type="text" placeholder="WKN (optional)" style="width:120px;" />
+          <button id="extSearchBtn" type="button" class="primary">Suchen</button>
+          <button id="closeAddBoxBtn" type="button">Schließen</button>
+        </div>
+        <div id="extSearchResults" class="sub">Gib einen Begriff ein und klicke auf „Suchen“.</div>
+      </div>
+
       <div class="kpi-grid">
         <div class="kpi"><div class="lbl">Im Besitz</div><div id="kpiOwned" class="val">0</div></div>
         <div class="kpi"><div class="lbl">Kaufzone</div><div id="kpiBuy" class="val">0</div></div>
@@ -177,7 +195,7 @@
 
     <section id="todoSection" class="card" style="display:grid;gap:8px;">
       <div>
-        <strong>To-Do-Übersicht (Mein Depot / Tatsächlich im Besitz)</strong>
+        <strong>To-Do-Übersicht (Profil-abhängig)</strong>
         <div class="sub">Automatische Signal-Aufgaben + eigene abhakbare Prüf-To-Dos</div>
       </div>
       <div id="autoTodoList" style="display:grid;gap:6px;"></div>
@@ -207,7 +225,13 @@
     const WORKER_BASE = "https://portfolio-api-proxy.infomail-matthias.workers.dev";
     const PIN_KEY = "portfolio_admin_pin_session";
 
+    function getInitialProfile() {
+      const p = new URLSearchParams(location.search).get("profile") || localStorage.getItem("portfolio_profile_id") || "matthias";
+      return p.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "") || "matthias";
+    }
+
     const state = {
+      profileId: getInitialProfile(),
       items: [],
       news: [],
       todos: [],
@@ -254,10 +278,12 @@
       el.textContent = msg;
       el.className = `banner show${isWarn ? " warn" : ""}`;
     }
-    function getPinHeaders() {
+    function apiHeaders() {
       const pin = $("adminPinInput").value.trim() || sessionStorage.getItem(PIN_KEY) || "";
       if (pin) sessionStorage.setItem(PIN_KEY, pin);
-      return pin ? { "Content-Type": "application/json", "X-Admin-Pin": pin } : { "Content-Type": "application/json" };
+      const h = { "Content-Type": "application/json", "X-Profile-Id": state.profileId };
+      if (pin) h["X-Admin-Pin"] = pin;
+      return h;
     }
     function urlBase64ToUint8Array(base64String) {
       const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
@@ -287,14 +313,27 @@
       }
     }
 
+    function syncProfileSelect() {
+      const sel = $("profileSelect");
+      if (![...sel.options].some((o) => o.value === state.profileId)) {
+        const opt = document.createElement("option");
+        opt.value = state.profileId;
+        opt.textContent = `Profil: ${state.profileId}`;
+        sel.appendChild(opt);
+      }
+      sel.value = state.profileId;
+      localStorage.setItem("portfolio_profile_id", state.profileId);
+    }
+
     async function loadDashboard() {
+      syncProfileSelect();
       $("statusLine").textContent = "Lade Daten …";
       try {
-        const res = await fetch(`${WORKER_BASE}/dashboard`);
+        const res = await fetch(`${WORKER_BASE}/dashboard?profile=${encodeURIComponent(state.profileId)}`);
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
-        state.items = Array.isArray(data.items) ? data.items : (Array.isArray(data.assets) ? data.assets : []);
+        state.items = Array.isArray(data.items) ? data.items : [];
         state.news = Array.isArray(data.news) ? data.news : [];
         state.todos = Array.isArray(data.todos) ? data.todos : [];
         state.fx = data.fx || { usd_to_eur: 0.93 };
@@ -309,7 +348,7 @@
         $("kpiBuy").textContent = data.counts?.buy ?? state.items.filter((i) => i.action_status === "KAUFEN").length;
         $("kpiSell").textContent = data.counts?.sell ?? state.items.filter((i) => i.action_status === "VERKAUFEN").length;
         $("kpiRisk").textContent = data.counts?.risk ?? state.items.filter((i) => i.action_status === "RISIKO").length;
-        $("statusLine").textContent = `${state.items.length} Titel · 1 USD = ${Number(state.fx.usd_to_eur || 0.93).toFixed(4)} EUR · Stand: ${fmtDate(new Date().toISOString())}`;
+        $("statusLine").textContent = `Profil: ${state.profileId} · ${state.items.length} Titel · 1 USD = ${Number(state.fx.usd_to_eur || 0.93).toFixed(4)} EUR`;
 
         setActiveViewTab(state.view);
         showBanner("");
@@ -349,19 +388,19 @@
 
       for (const cb of $("manualTodoList").querySelectorAll("[data-todo-toggle]")) {
         cb.addEventListener("change", async () => {
-          await fetch(`${WORKER_BASE}/todos`, {
+          await fetch(`${WORKER_BASE}/todos?profile=${encodeURIComponent(state.profileId)}`, {
             method: "POST",
-            headers: getPinHeaders(),
-            body: JSON.stringify({ id: cb.dataset.todoToggle, is_done: cb.checked }),
+            headers: apiHeaders(),
+            body: JSON.stringify({ id: cb.dataset.todoToggle, is_done: cb.checked, profile_id: state.profileId }),
           });
           await loadDashboard();
         });
       }
       for (const btn of $("manualTodoList").querySelectorAll("[data-todo-del]")) {
         btn.addEventListener("click", async () => {
-          await fetch(`${WORKER_BASE}/todos?id=${encodeURIComponent(btn.dataset.todoDel)}`, {
+          await fetch(`${WORKER_BASE}/todos?id=${encodeURIComponent(btn.dataset.todoDel)}&profile=${encodeURIComponent(state.profileId)}`, {
             method: "DELETE",
-            headers: getPinHeaders(),
+            headers: apiHeaders(),
           });
           await loadDashboard();
         });
@@ -385,7 +424,7 @@
       const list = getFilteredItems();
       if (!list.length) {
         const hint = state.view === "OWNED"
-          ? "Noch keine Titel im Depot markiert. Wechsle zu „Alle Titel“ und setze den Haken „Im Depot“."
+          ? "Noch keine Titel in diesem Profil als „Im Depot“ markiert. Wechsle zu „Alle Titel“ und setze den Haken."
           : "Keine passenden Titel für diesen Filter.";
         $("assetList").innerHTML = `<div class="card sub">${hint}</div>`;
         return;
@@ -481,7 +520,7 @@
                 <label>Soll-Verkauf (€)<input name="sell" type="number" step="0.01" value="${item.sell_target_eur ?? ""}" /></label>
                 <label>Mein Einstand (€)<input name="entry" type="number" step="0.01" value="${item.entry_price_eur ?? ""}" /></label>
                 <label>Risiko-Floor (€)<input name="floor" type="number" step="0.01" value="${item.risk_floor_eur ?? ""}" /></label>
-                <button type="submit" class="primary" style="grid-column:1/-1;">Grenzwerte &amp; Risiko in Supabase speichern</button>
+                <button type="submit" class="primary" style="grid-column:1/-1;">Grenzwerte &amp; Risiko für Profil „${esc(state.profileId)}“ speichern</button>
               </form>
             </div>
 
@@ -508,10 +547,10 @@
       for (const cb of $("assetList").querySelectorAll("[data-owned]")) {
         cb.addEventListener("change", async () => {
           const sym = cb.dataset.owned;
-          const res = await fetch(`${WORKER_BASE}/toggle-owned`, {
+          const res = await fetch(`${WORKER_BASE}/toggle-owned?profile=${encodeURIComponent(state.profileId)}`, {
             method: "POST",
-            headers: getPinHeaders(),
-            body: JSON.stringify({ symbol: sym, is_owned: cb.checked }),
+            headers: apiHeaders(),
+            body: JSON.stringify({ symbol: sym, is_owned: cb.checked, profile_id: state.profileId }),
           });
           if (!res.ok) {
             const err = await res.json().catch(() => ({}));
@@ -525,10 +564,10 @@
       for (const cb of $("assetList").querySelectorAll("[data-alert]")) {
         cb.addEventListener("change", async () => {
           const sym = cb.dataset.alert;
-          const res = await fetch(`${WORKER_BASE}/toggle-owned`, {
+          const res = await fetch(`${WORKER_BASE}/toggle-owned?profile=${encodeURIComponent(state.profileId)}`, {
             method: "POST",
-            headers: getPinHeaders(),
-            body: JSON.stringify({ symbol: sym, alert_enabled: cb.checked }),
+            headers: apiHeaders(),
+            body: JSON.stringify({ symbol: sym, alert_enabled: cb.checked, profile_id: state.profileId }),
           });
           if (!res.ok) {
             const err = await res.json().catch(() => ({}));
@@ -536,7 +575,7 @@
             cb.checked = !cb.checked;
             return;
           }
-          showBanner(cb.checked ? `Hintergrund-Push für ${sym} aktiviert.` : `Push für ${sym} deaktiviert.`);
+          showBanner(cb.checked ? `Push für ${sym} (${state.profileId}) aktiviert.` : `Push für ${sym} deaktiviert.`);
           await loadDashboard();
         });
       }
@@ -584,18 +623,18 @@
           const sym = form.dataset.saveForm;
           const fd = new FormData(form);
           await Promise.all([
-            fetch(`${WORKER_BASE}/targets`, {
+            fetch(`${WORKER_BASE}/targets?profile=${encodeURIComponent(state.profileId)}`, {
               method: "POST",
-              headers: getPinHeaders(),
-              body: JSON.stringify({ symbol: sym, buy_target_eur: fd.get("buy"), sell_target_eur: fd.get("sell") }),
+              headers: apiHeaders(),
+              body: JSON.stringify({ symbol: sym, buy_target_eur: fd.get("buy"), sell_target_eur: fd.get("sell"), profile_id: state.profileId }),
             }),
-            fetch(`${WORKER_BASE}/toggle-owned`, {
+            fetch(`${WORKER_BASE}/toggle-owned?profile=${encodeURIComponent(state.profileId)}`, {
               method: "POST",
-              headers: getPinHeaders(),
-              body: JSON.stringify({ symbol: sym, entry_price_eur: fd.get("entry"), risk_floor_eur: fd.get("floor") }),
+              headers: apiHeaders(),
+              body: JSON.stringify({ symbol: sym, entry_price_eur: fd.get("entry"), risk_floor_eur: fd.get("floor"), profile_id: state.profileId }),
             }),
           ]);
-          showBanner(`Zielwerte & Risiko-Floor für ${sym} in Supabase gespeichert.`);
+          showBanner(`Zielwerte & Risiko-Floor für ${sym} (${state.profileId}) gespeichert.`);
           await loadDashboard();
         });
       }
@@ -712,6 +751,70 @@
       }
     }
 
+    $("openAddBoxBtn").addEventListener("click", () => {
+      $("addAssetBox").hidden = false;
+      $("extSearchInput").focus();
+    });
+    $("closeAddBoxBtn").addEventListener("click", () => {
+      $("addAssetBox").hidden = true;
+    });
+    $("extSearchBtn").addEventListener("click", async () => {
+      const q = $("extSearchInput").value.trim();
+      if (q.length < 2) {
+        $("extSearchResults").textContent = "Bitte mindestens 2 Zeichen eingeben.";
+        return;
+      }
+      $("extSearchResults").textContent = "Suche läuft …";
+      try {
+        const res = await fetch(`${WORKER_BASE}/search-asset?q=${encodeURIComponent(q)}`);
+        const d = await res.json();
+        if (!res.ok || !d.ok) throw new Error(d.error || "Suche fehlgeschlagen");
+        const list = d.results || [];
+        if (!list.length) {
+          $("extSearchResults").textContent = "Keine Treffer gefunden.";
+          return;
+        }
+        const wkn = $("extWknInput").value.trim().toUpperCase();
+        $("extSearchResults").innerHTML = list.map((r) => `
+          <div class="search-row" style="margin-top:6px;">
+            <div>
+              <strong>${esc(r.name)}</strong> <span class="sub">(${esc(r.symbol)} · ${esc(r.exchange || r.type)})</span>
+            </div>
+            <button type="button" class="primary" data-add-sym="${esc(r.symbol)}" data-add-name="${esc(r.name)}" data-add-cur="${esc(r.currency)}">Hinzufügen</button>
+          </div>
+        `).join("");
+
+        for (const btn of $("extSearchResults").querySelectorAll("[data-add-sym]")) {
+          btn.addEventListener("click", async () => {
+            btn.disabled = true;
+            try {
+              const r = await fetch(`${WORKER_BASE}/add-asset?profile=${encodeURIComponent(state.profileId)}`, {
+                method: "POST",
+                headers: apiHeaders(),
+                body: JSON.stringify({
+                  symbol: btn.dataset.addSym,
+                  name: btn.dataset.addName,
+                  currency: btn.dataset.addCur,
+                  wkn: wkn || null,
+                }),
+              });
+              const out = await r.json();
+              if (!r.ok || !out.ok) throw new Error(out.error || "Speichern fehlgeschlagen");
+              showBanner(`${btn.dataset.addSym} wurde gespeichert. Klicke oben auf „Alles aktualisieren“ für den Kurs.`);
+              $("addAssetBox").hidden = true;
+              await loadDashboard();
+            } catch (err) {
+              showBanner(`Fehler beim Hinzufügen: ${err.message}`, true);
+            } finally {
+              btn.disabled = false;
+            }
+          });
+        }
+      } catch (err) {
+        $("extSearchResults").textContent = `Fehler: ${err.message}`;
+      }
+    });
+
     function isIos() {
       return /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
     }
@@ -778,7 +881,7 @@
         $("enablePushBtn").textContent = "Handy-Push aktiv";
         $("enablePushBtn").classList.add("active");
         $("testPushBtn").hidden = false;
-        showBanner("Hintergrund-Push aktiviert! Alle Titel mit Haken „Push“ melden sich nun automatisch.");
+        showBanner("Hintergrund-Push aktiviert!");
       } catch (err) {
         showBanner(`Push-Aktivierung fehlgeschlagen: ${err.message}`, true);
       }
@@ -786,12 +889,23 @@
 
     $("testPushBtn").addEventListener("click", async () => {
       try {
-        const res = await fetch(`${WORKER_BASE}/push-test`, { method: "POST", headers: getPinHeaders() });
+        const res = await fetch(`${WORKER_BASE}/push-test?profile=${encodeURIComponent(state.profileId)}`, {
+          method: "POST",
+          headers: apiHeaders(),
+        });
         const d = await res.json();
         showBanner(d.ok ? `Test-Push gesendet (Web Push: ${d.sentWebPush ?? 0}, fehlgeschlagen: ${d.failed ?? 0}).` : `Fehler: ${d.error}`, !d.ok);
       } catch (err) {
         showBanner(`Test-Push Fehler: ${err.message}`, true);
       }
+    });
+
+    $("profileSelect").addEventListener("change", async (e) => {
+      state.profileId = e.target.value;
+      const url = new URL(location.href);
+      url.searchParams.set("profile", state.profileId);
+      history.replaceState({}, "", url.toString());
+      await loadDashboard();
     });
 
     for (const btn of document.querySelectorAll("[data-view]")) {
@@ -808,10 +922,10 @@
       e.preventDefault();
       const title = $("todoTitle").value.trim();
       if (!title) return;
-      await fetch(`${WORKER_BASE}/todos`, {
+      await fetch(`${WORKER_BASE}/todos?profile=${encodeURIComponent(state.profileId)}`, {
         method: "POST",
-        headers: getPinHeaders(),
-        body: JSON.stringify({ symbol: $("todoSymbol").value || null, title, category: "PRUEFEN" }),
+        headers: apiHeaders(),
+        body: JSON.stringify({ symbol: $("todoSymbol").value || null, title, category: "PRUEFEN", profile_id: state.profileId }),
       });
       $("todoTitle").value = "";
       await loadDashboard();
